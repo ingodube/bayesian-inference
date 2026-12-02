@@ -2,6 +2,8 @@ import { WebR, ChannelType } from "webr";
 import type { Request, Result, CurveRequest, CurveResult } from "./types";
 import { latestQueue } from "./latest-queue.mjs";
 import { curveInput } from "./r-input.mjs";
+import { loadArtifact } from "./artifacts.mjs";
+import { buildManifest } from "./build-manifest";
 const base = import.meta.env.BASE_URL;
 let runtime: WebR | undefined;
 let loading: Promise<WebR> | undefined;
@@ -16,10 +18,7 @@ async function load() {
       });
       runtime = r;
       await r.init();
-      const response = await fetch(`${base}engine.R`);
-      if (!response.ok)
-        throw new Error("Could not load the R statistical kernel.");
-      await r.evalRVoid(await response.text());
+      await r.evalRVoid(await loadArtifact(base, buildManifest, "engine.R"));
       return r;
     })().catch((e) => {
       if (epoch === generation) loading = undefined;

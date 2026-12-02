@@ -27,6 +27,8 @@ Bernoulli, Binomial and Geometric with Beta priors; Poisson, Exponential and kno
 
 `dashboard/build.py` defines the charts with Python/Plotly and exports their JSON definitions, dynamic bindings and integrity manifest. The React/TypeScript application binds fresh R results into these definitions and renders them with Plotly.js. Python is a build dependency; visitors install nothing.
 
+The application embeds that manifest at build time and loads chart definitions and the R kernel by content hash, verifying their bytes before use. This prevents browser caches from mixing artifacts from different deployments.
+
 GitHub Pages serves the complete static build, including the self-hosted R WebAssembly runtime and its lazy filesystem. Runtime requests remain on the site's origin. Opening `index.html` via `file://` is not supported: serve the application over HTTP/HTTPS.
 
 ## Run locally

@@ -46,6 +46,8 @@ All primary priors are proper. Broadness is not labeled universally noninformati
 
 `BuildManifest` records schema version, commit, Python/Plotly/R/webR versions, file sizes and SHA-256 hashes of charts, bindings and kernel. The self-hosted runtime has a separate integrity manifest. JSON downloads include both build provenance and scenario results.
 
+Vite embeds the Python-generated build manifest in the application bundle. Chart definitions, bindings and the R kernel are fetched with their SHA-256 in the URL and checked against the embedded byte count and digest before use. Do not return to independent unversioned fetches: GitHub Pages/browser caches can otherwise pair a new bundle with old chart definitions or an old kernel after deployment. An integrity failure displays a reload action instead of rendering mixed artifacts or evaluating an unverified kernel. Run `dashboard/build.py` before starting Vite so the embedded manifest describes the generated artifacts.
+
 ## References
 
 - [Murphy: Conjugate Bayesian analysis of the Gaussian distribution](https://www.cs.ubc.ca/~murphyk/Papers/bayesGauss.pdf)

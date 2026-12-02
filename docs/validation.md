@@ -12,6 +12,16 @@ On Windows only, the Node parity runner copies the webR worker into ignored arti
 
 ## Browser acceptance
 
+### Deployment cache regression, 2026-12-02
+
+The first visit after pushing the dashboard revision still served commit `b715b19` while the `b3cd61f` Actions run was deploying. After that run succeeded, reloading obtained the new JavaScript bundle, but generating a Bernoulli sample caused `Cannot read properties of undefined (reading 'data')` in the figure binder and a blank page. The new discrete chart template was unavailable in the loaded presentation definitions, consistent with stale unversioned JSON held by the browser. GitHub Pages advertises a 600-second cache lifetime for these files.
+
+Vite now embeds the Python manifest; chart JSON and the R kernel use SHA-256 query versions and must match both the recorded byte length and digest before use. Presentation-loading failures remain visible with a reload action, including before selecting a model. This closes the boundary that previously allowed incompatible chart definitions to reach React rendering.
+
+Three loader regressions cover content-specific requests, stale content with the same byte length, truncated files and HTTP failures. All 22 Node tests, three Python artifact checks and TypeScript/production build passed. A local production-browser run generated n=10,000 Bernoulli observations, Beta(2,3) posterior cards and both Overview/Focus views without console errors. The R kernel and posterior formulas are unchanged; the deployment workflow repeats the full native/statistical parity gates before publication.
+
+For future releases, wait for both Actions jobs to succeed and verify the published manifest commit before opening/reloading the dashboard. Test a sample in the existing browser session to catch cache transitions; a clean preview alone does not establish upgrade behavior.
+
 ### Dashboard revision, 2026-11-27
 
 Implemented the requested sample sizes, inference-mode restrictions, blank native hyperparameters, mathematical notation, distribution lessons, relative-height curves, support-constrained Overview/Focus navigation, estimator and interval cards, histogram tooltips, and author portrait/links. The initial interface remains empty and entirely English. Curves are reevaluated by R across the visible domain; statistical outputs and exported experiments remain separate from view state.

@@ -10,6 +10,8 @@ import { NumberField } from "./NumberField";
 import { Learning } from "./Learning";
 import { Methodology } from "./Methodology";
 import { PosteriorPanel } from "./PosteriorPanel";
+import { loadDefinitions } from "./artifacts.mjs";
+import { buildManifest } from "./build-manifest";
 import type { Model, Request, Result, Field } from "./types";
 import "./style.css";
 
@@ -18,11 +20,7 @@ const sizes = [10, 20, 30, 100, 200, 500, 1000, 2500, 5000, 10000];
 const seedField: Field = { key: "seed", label: "Random seed", integer: true, min: 0, max: 2147483646, help: "An integer seed reproduces the same simulated sequence." };
 let assets: Promise<any>;
 function definitions() {
-  return assets ??= Promise.all(["figures.json", "bindings.json", "manifest.json"].map(name =>
-    fetch(base + name).then(response => {
-      if (!response.ok) throw Error("Presentation assets could not be loaded.");
-      return response.json();
-    })));
+  return assets ??= loadDefinitions(base, buildManifest);
 }
 function download(name: string, text: string, type: string) {
   const url = URL.createObjectURL(new Blob([text], { type }));
@@ -55,9 +53,10 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [presentation, setPresentation] = useState<any>(null);
+  const [assetError, setAssetError] = useState("");
   const [method, setMethod] = useState(false);
   const ticket = useRef(0);
-  useEffect(() => { definitions().then(setPresentation).catch(e => setError(e.message)); }, []);
+  useEffect(() => { definitions().then(setPresentation).catch(e => setAssetError(e.message)); }, []);
   const familyLabel = model ? priorFamily(model, mode) : "";
   const hyperFields: Field[] = priorFields(familyLabel);
   const hyper = parseFields(hyperFields, priorDraft);
@@ -132,6 +131,8 @@ function App() {
       <h1>How much does your prior matter?</h1><p className="lead">Build a model. Observe the data. Watch your beliefs update.</p></div>
       {model && <button className="text-button reset" onClick={reset}>Reset experiment ↺</button>}</div>
       {method && <Methodology />}
+      {assetError && <div className="error" role="alert"><strong>Dashboard files could not be loaded</strong><p>{assetError}</p>
+        <button onClick={() => location.reload()}>Reload dashboard</button></div>}
       {!model ? <section className="welcome"><div className="start-rule" /><p className="step-label">START WITH A MODEL</p>
         <h2>Your experiment begins here.</h2><p>Choose a distribution, generate a sample, then explore how a prior shapes what you learn.</p>
         <div className="initial-select">{likelihoodSelect}</div><p className="small-note">No coding required. All calculations run on your device.</p></section>
