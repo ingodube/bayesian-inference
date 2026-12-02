@@ -85,8 +85,8 @@ export function PosteriorPanel({ panel, defs, bindings, viewKey }: { panel: Pane
       <button aria-pressed={expanded} onClick={() => changeView(true)}>Overview</button>
       <button aria-pressed={!expanded} onClick={() => changeView(false)}>Focus on posterior</button>
     </div>
-    <p className="small-note">Each finite peak is scaled to 1 to compare shapes. Heights and the shaded drawing area are not probabilities; the credible interval above is calculated from the original posterior.</p>
     <Chart figure={figure} viewKey={key} onViewChange={onView} />
+    <p className="small-note density-note">Densities are rescaled to compare shapes: each finite peak is shown at 1. Displayed heights and shaded areas are not probabilities. The credible interval above is calculated from the original posterior.</p>
     <div className="plot-status" role="status">{updating ? "Updating curves for this view…" : ""}</div>
     {plotError && <p className="error" role="alert">{plotError} <button onClick={() => onView({ x: visible as [number, number], y: [0, 1.05] })}>Retry curves</button></p>}
     {(panel.truth < visible[0] || panel.truth > visible[1]) && <p className="notice">The true generating value is outside this view. Choose Overview to include it.</p>}

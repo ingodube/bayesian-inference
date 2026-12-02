@@ -12,6 +12,18 @@ On Windows only, the Node parity runner copies the webR worker into ignored arti
 
 ## Browser acceptance
 
+### Browser annotation corrections, 2026-12-02
+
+Removed the opening `START WITH A MODEL` label and the `YOUR SIMULATED SAMPLE` label above observed data. Both observed chart templates now contain a single sample-bar trace, with no generating PMF/density. Discrete tooltips show the value, absolute frequency and relative frequency, with integer counts supplied by R. Continuous tooltips retain class intervals and relative frequencies. Posterior axes and tooltips read `Density`; the explanation of peak rescaling and probability areas sits below each chart, including both Normal marginals. Posterior truth cards/markers remain available for comparison.
+
+Local production-browser checks exercised all eight likelihoods at n=100, all three Normal inference modes, and Rayleigh on σ² and σ. Every posterior panel used the new density label and had its scale note after the chart; no observed-data plot contained a scatter overlay. The four discrete tooltips were inspected directly: the first values showed counts 63 (Bernoulli), 3 (Binomial), 29 (Geometric) and 5 (Poisson), with matching percentages out of 100. A Normal histogram tooltip showed class `[-10, -5]` and relative frequency 3.00%. No browser console errors were observed.
+
+Overview/Focus and zoom worked; JSON downloaded before and after navigation was byte-identical. Layouts were inspected at the default desktop width, 784×774 and 390×844; the narrow layouts had no horizontal page overflow, separated bottom legends/axis labels, and readable scale notes below the plots. Temporary viewport overrides were reset. This verifies desktop browser responsiveness, not physical-device touch behavior.
+
+828 native R checks, the 400-scenario statistical audit, three Python artifact checks, 23 Node tests and the TypeScript/production build passed. The native regressions include manually specified absolute/relative frequencies for all four discrete models and an unobserved Bernoulli outcome; the Node stress check verifies sample-only chart binding and exact count/proportion consistency across all 400 scenarios.
+
+Native R/webR parity also passed: 51 main cases with 699,864 numeric comparisons and 400 stress cases with 5,388,353 comparisons, at the existing absolute/relative tolerances.
+
 ### Deployment cache regression, 2026-12-02
 
 The first visit after pushing the dashboard revision still served commit `b715b19` while the `b3cd61f` Actions run was deploying. After that run succeeded, reloading obtained the new JavaScript bundle, but generating a Bernoulli sample caused `Cannot read properties of undefined (reading 'data')` in the figure binder and a blank page. The new discrete chart template was unavailable in the loaded presentation definitions, consistent with stale unversioned JSON held by the browser. GitHub Pages advertises a 600-second cache lifetime for these files.

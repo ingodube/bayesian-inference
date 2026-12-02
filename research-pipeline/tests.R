@@ -106,4 +106,15 @@ near(sum(obs$y*obs$width),1,"Continuous histogram area is one")
 check(startsWith(obs$hover[[1]][[1]],"["),"First histogram class includes lower endpoint")
 c<-curve(distribution("gamma",.5,2),viewport=c(1,10000))
 near(range(c$x),c(1,10000),"Singular distribution covers a viewport away from the singularity")
+for(case in list(
+  list(model="bernoulli",x=c(0,1,1,1),counts=c(1,3)),
+  list(model="binomial",x=c(0,2,2,5),counts=c(1,2,1)),
+  list(model="geometric",x=c(0,1,1,3),counts=c(1,2,1)),
+  list(model="poisson",x=c(0,0,1,4),counts=c(2,1,1)))) {
+  obs<-observed_plot(case$model,list(p=.4,m=10,rate=2),case$x)
+  near(vapply(obs$hover,function(row)row[[3]],numeric(1)),case$counts,paste(case$model,"absolute hover frequencies"))
+  near(vapply(obs$hover,function(row)row[[2]],numeric(1)),case$counts/length(case$x),paste(case$model,"relative hover frequencies"))
+}
+obs<-observed_plot("bernoulli",list(p=0),rep(0,10))
+near(vapply(obs$hover,function(row)row[[3]],numeric(1)),c(10,0),"Unobserved Bernoulli outcome has count zero")
 cat(count,"statistical checks passed.\n")

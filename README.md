@@ -11,7 +11,7 @@ The interface starts empty. Choose a likelihood, specify generating parameters, 
 Bernoulli, Binomial and Geometric with Beta priors; Poisson, Exponential and known-shape Gamma with Gamma priors; Rayleigh squared scale with an Inverse-Gamma prior; and three Normal models: unknown mean, unknown variance, or both unknown with a joint Normal–Inverse-Gamma prior. An advanced reference-prior mode checks posterior propriety explicitly.
 
 - Sample sizes: 10, 20, 30, 100, 200, 500, 1,000, 2,500, 5,000 and 10,000, using prefixes of the same seeded sequence.
-- Observed-data histogram with generating distribution, sample mean and unbiased sample variance.
+- Observed-data histogram with sample mean and unbiased sample variance. Discrete tooltips show absolute and relative frequencies; the chart contains only the observed sample.
 - One active prior; changing its hyperparameters never changes the observations.
 - Relative-height prior/posterior comparisons with Overview and Focus on posterior, support-constrained navigation, and curves reevaluated in R across the visible range.
 - Point-estimate cards, true generating values, credible limits and interval widths; explicit handling of infinite boundary peaks and undefined moments.

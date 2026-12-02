@@ -76,7 +76,7 @@ export function Learning({ model }: { model: Model }) {
     <p className="support"><strong>{lesson.support}</strong><span>{lesson.parameters}</span></p>
     <div className="applications"><strong>Where you might use it</strong><ul>{lesson.examples.map(example => <li key={example}>{example}</li>)}</ul></div>
     <details><summary>Assumptions and interpretation</summary><p>{lesson.assumptions}</p>
-      <p>{discrete ? "The formula gives the probability of one possible outcome." : "A density height is not a probability. Probabilities are areas over intervals of possible measurements."} The observed-data chart shows your sample and its generating distribution; a likelihood instead treats the observed data as fixed and varies a parameter.</p>
+      <p>{discrete ? "The formula gives the probability of one possible outcome." : "A density height is not a probability. Probabilities are areas over intervals of possible measurements."} The observed-data chart shows only your sample; a likelihood instead treats the observed data as fixed and varies a parameter.</p>
     </details>
   </section>;
 }

@@ -18,7 +18,7 @@ test("Python definitions bind R arrays without changing the source design", () =
     theory_y: [0.5, 0.5],
   });
   assert.deepEqual(f.data[0].y, [0.4, 0.6]);
-  assert.deepEqual(f.data[1].line, defs.observed.data[1].line);
+  assert.equal(f.data.length, 1, "Generating parameters cannot add a theoretical trace to the observed chart");
   assert.equal(JSON.stringify(defs), before);
 });
 test("undefined prior omitted, coincident summaries grouped, range controllable", () => {

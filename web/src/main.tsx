@@ -133,7 +133,7 @@ function App() {
       {method && <Methodology />}
       {assetError && <div className="error" role="alert"><strong>Dashboard files could not be loaded</strong><p>{assetError}</p>
         <button onClick={() => location.reload()}>Reload dashboard</button></div>}
-      {!model ? <section className="welcome"><div className="start-rule" /><p className="step-label">START WITH A MODEL</p>
+      {!model ? <section className="welcome"><div className="start-rule" />
         <h2>Your experiment begins here.</h2><p>Choose a distribution, generate a sample, then explore how a prior shapes what you learn.</p>
         <div className="initial-select">{likelihoodSelect}</div><p className="small-note">No coding required. All calculations run on your device.</p></section>
       : <div className="workspace"><aside className="controls" aria-label="Experiment settings">
@@ -188,7 +188,7 @@ function App() {
             <p>{model === "normal" ? "Set the generating parameters, declare what is known, and generate a sample." : "Set the generating parameters and generate a sample."}</p>
             <p className="small-note">Your data stay fixed while you explore different priors.</p></div>}
           {sampleReady && presentation && <>
-            <section className="data-section" id="observed-data"><div className="section-heading"><div><p className="step-label">YOUR SIMULATED SAMPLE</p><h2>Observed data</h2></div>
+            <section className="data-section" id="observed-data"><div className="section-heading"><div><h2>Observed data</h2></div>
               <span className="model-label">{catalog[model].label} · seed {result.request.seed}</span></div>
               <div className="metric-strip"><div><span>Observations</span><strong>{result.sample.n}</strong></div><div><span>Sample mean</span><strong>{fmt(result.sample.mean)}</strong></div><div><span>Sample variance</span><strong>{fmt(result.sample.variance)}</strong></div></div>
               <Chart figure={observedFigure} viewKey={sampleKey} /><p className="small-note">{result.observed.note} Sample variance uses n − 1.</p>

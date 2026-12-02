@@ -133,19 +133,19 @@ observed_plot <- function(model,g,x) {
   discrete<-model %in% c("bernoulli","binomial","geometric","poisson")
   if(discrete) {
     bx<-sort(unique(c(x,if(model=="bernoulli")0:1 else numeric())))
-    by<-tabulate(match(x,bx),length(bx))/length(x);widths<-rep(.82,length(bx))
+    counts<-tabulate(match(x,bx),length(bx));by<-counts/length(x);widths<-rep(.82,length(bx))
     upper<-switch(model,bernoulli=1,binomial=g$m,geometric=qgeom(.999,g$p),poisson=qpois(.999,g$rate))
     lower<-if(model=="poisson")qpois(.001,g$rate) else 0
     tx<-if(upper-lower<=150)seq(lower,upper) else sort(unique(c(bx,floor(seq(min(c(lower,x)),max(c(upper,x)),length.out=301)))))
     ty<-switch(model,bernoulli=dbinom(tx,1,g$p),binomial=dbinom(tx,g$m,g$p),geometric=dgeom(tx,g$p),poisson=dpois(tx,g$rate))
-    hover<-lapply(seq_along(bx),function(i)list(format(bx[i],scientific=FALSE,trim=TRUE),by[i]))
-    note<-"Bars show the relative frequency of each integer value; markers show generating probabilities."
+    hover<-lapply(seq_along(bx),function(i)list(format(bx[i],scientific=FALSE,trim=TRUE),by[i],counts[i]))
+    note<-"Bars show the relative frequency of each observed integer value. Hover for its absolute and relative frequency."
   } else {
     h<-hist(x,breaks="FD",plot=FALSE);bx<-h$mids;by<-h$density;widths<-diff(h$breaks)
     tx<-seq(min(h$breaks),max(h$breaks),length.out=501)
     ty<-switch(model,normal=dnorm(tx,g$mean,sqrt(g$variance)),exponential=dexp(tx,g$rate),gamma=dgamma(tx,g$shape,rate=g$rate),rayleigh=ifelse(tx>=0,tx/g$scale^2*exp(-tx^2/(2*g$scale^2)),0))
     hover<-lapply(seq_along(bx),function(i)list(paste0(if(i==1)"[" else "(",format(h$breaks[i],digits=8,trim=TRUE),", ",format(h$breaks[i+1],digits=8,trim=TRUE),"]"),h$counts[i]/length(x)))
-    note<-"Bar area is relative frequency; bar height is density (frequency divided by class width). Hover for the class and its frequency. The line is the generating density."
+    note<-"Bar area is relative frequency; bar height is density (frequency divided by class width). Hover for the class interval and its relative frequency."
   }
   good<-is.finite(ty)
   list(x=unname(bx),y=unname(by),width=unname(widths),hover=hover,theory_x=unname(tx[good]),theory_y=unname(ty[good]),discrete=discrete,note=note)
