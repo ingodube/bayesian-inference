@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 const { WebR } = createRequire(import.meta.url)("webr");
 import { readFile, writeFile } from "node:fs/promises";
 import { performance } from "node:perf_hooks";
+import { curveInput } from "../src/r-input.mjs";
 // webR 0.6.1 uses an absolute Windows path for dynamic import in its Node worker.
 // Use file URLs for this test adapter; the shipped browser runtime is unchanged.
 if (process.platform === "win32") {
@@ -40,8 +41,8 @@ function vertices(curve) {
   const out = [];
   const same = (a,b) => Math.abs(a-b) <= 1e-12 * Math.max(Math.abs(a),Math.abs(b),Number.MIN_VALUE);
   for (let i=0;i<curve.x.length;i++) {
-    const pair=[curve.x[i],curve.y[i]], last=out.at(-1);
-    if (!last || !same(pair[0],last[0]) || !same(pair[1],last[1])) out.push(pair);
+    const pair=[curve.x[i],curve.y[i],curve.relative_y[i]], last=out.at(-1);
+    if (!last || !pair.every((v,j)=>same(v,last[j]))) out.push(pair);
   }
   return out;
 }
@@ -49,6 +50,8 @@ function compare(a, b, path = "result") {
   if (path.endsWith("r_version")) return;
   if (a && b && /\.(curve|prior_curve|shade)$/.test(path)) {
     compare(vertices(a),vertices(b),`${path}.vertices`);
+    if (a.normalization) compare(a.normalization,b.normalization,`${path}.normalization`);
+    if (a.note != null) compare(a.note,b.note,`${path}.note`);
     return;
   }
   if (Array.isArray(a) && (!Array.isArray(b) || a.length !== b.length))
@@ -68,10 +71,10 @@ try {
     const started = performance.now();
     const shelter = await new r.Shelter();
     try {
-      const input = await new shelter.RList(fixture.request);
+      const input = await new shelter.RList(fixture.operation === "plot" ? curveInput(fixture.request) : fixture.request);
       await r.objs.globalEnv.bind("lab_request", input);
       const out = JSON.parse(
-        await (await shelter.evalR("run_json(lab_request)")).toString(),
+        await (await shelter.evalR(fixture.operation === "plot" ? "plot_json(lab_request)" : "run_json(lab_request)")).toString(),
       );
       try {
         compare(fixture.result, out);
@@ -80,9 +83,9 @@ try {
         throw new Error(`${JSON.stringify(fixture.request)}: ${error.message}`);
       }
       timings.push({
-        model: fixture.request.model,
+        model: fixture.request.model ?? "viewport",
         mode: fixture.request.mode,
-        prior: fixture.request.prior.family,
+        prior: fixture.request.prior?.family,
         milliseconds: Math.round(performance.now() - started),
       });
     } finally {
@@ -90,7 +93,7 @@ try {
     }
   }
   await writeFile(
-    "../artifacts/parity-report.json",
+    process.argv[2] ? "../artifacts/stress-parity-report.json" : "../artifacts/parity-report.json",
     JSON.stringify(
       { cases: fixtures.length, numeric_comparisons: comparisons, timings },
       null,

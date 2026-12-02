@@ -3,14 +3,37 @@
 ## Automated gates
 
 - Native R tests cover hand-calculated updates, Normal joint marginals, distribution equivalences, density normalization, credible mass, boundary modes, undefined moments, reference posterior propriety, Rayleigh transformation and preservation of sample prefixes.
-- Cross-runtime checks use 21 seeded scenarios at n=2,500 (every likelihood, each Normal mode, conjugate/reference priors and Rayleigh scale transformation), two numerical-limit regressions at n=100, and the 200-case stress matrix. Absolute tolerance is 1e-8 plus relative tolerance 1e-6. R version strings are intentionally excluded.
+- Cross-runtime checks use 40 seeded inference scenarios at n=10 and n=10,000 (every likelihood, each Normal mode and conjugate/reference priors), a Rayleigh scale transformation, two numerical-limit regressions and eight view-only cases. A separate 400-case stress matrix covers all ten sample sizes. Absolute tolerance is 1e-8 plus relative tolerance 1e-6. R version strings are intentionally excluded.
 - Python verifies published kernel identity and SHA-256 hashes, Plotly trace designs and binding contracts.
-- Node verifies chart binding without mutation of the Python definitions, missing prior curves, coincident estimator labels and range selection.
+- Node verifies chart binding without mutation of the Python definitions, missing prior curves, coincident estimator labels, support constraints, fixed relative heights, integer ticks, explicit decimal parsing and narrow-interval formatting.
 - TypeScript checks and the production build must pass before deployment.
 
 On Windows only, the Node parity runner copies the webR worker into ignored artifacts and fixes its absolute-path dynamic import to a file URL. This isolated adapter is necessary for webR 0.6.1 on Windows/Node and does not alter the shipped browser runtime or statistical code. Linux CI uses the original runtime.
 
 ## Browser acceptance
+
+### Dashboard revision, 2026-11-27
+
+Implemented the requested sample sizes, inference-mode restrictions, blank native hyperparameters, mathematical notation, distribution lessons, relative-height curves, support-constrained Overview/Focus navigation, estimator and interval cards, histogram tooltips, and author portrait/links. The initial interface remains empty and entirely English. Curves are reevaluated by R across the visible domain; statistical outputs and exported experiments remain separate from view state.
+
+Automated results for this revision:
+
+- 819 native R checks passed, including old seeded-prefix compatibility, all ten sample sizes, relative-height normalization, singular boundaries, support, view-only RNG invariance and histogram frequencies.
+- 400 native stress scenarios passed with zero failures.
+- 51 native R/webR cases passed with 699,750 numeric comparisons; the separate 400-case stress parity passed with 5,385,121 comparisons.
+- Three Python artifact checks, 19 Node tests, TypeScript checking and the production build passed.
+- The production build reports a 1.63 MB minified JavaScript chunk (about 539 KB gzip), above Vite's configured 1.5 MB warning threshold. This warning does not fail the build; physical-device loading and memory remain unverified.
+- Python artifacts match the LF-delimited R kernel and manifest hashes. The CI upload now retains both parity reports rather than overwriting the main report with stress results.
+
+Browser checks used the production build at `/bayesian-inference/` on localhost. All eight likelihoods produced posteriors; Bernoulli, Gamma and joint Normal were exercised with n=10,000, and the other five with n=10. Rayleigh rendered both σ² and σ. Normal showed only its three valid inference modes and independent marginal views. Blank priors withheld summaries/results; a comma-decimal input displayed an error and removed stale posterior output. Prior/credible-level changes preserved observed sample summaries. A JSON download before and after navigation was byte-identical.
+
+Bernoulli displayed only integer observed-data ticks and retained posterior support [0,1] under keyboard/zoom controls. Gamma navigation remained nonnegative, disclosed its singular prior peak, and supported focus/zoom with an improper reference prior and no prior curve. The continuous histogram showed `Class: (1, 1.2]` and `Relative frequency: 3.65%` on the inspected Gamma bar. Clicking an active Overview preset restored the overview after zooming. Reset returned to the empty opening state. The supplied author portrait rendered and both profile links had the supplied destinations. No browser console errors were observed; webR's expected PostMessage-channel warning remained.
+
+Responsive checks at 390, 768 and 1,440 px found no horizontal page overflow. At 390 px, posterior axis ticks, axis title and wrapped bottom legends occupied separate regions; estimator/interval cards remained readable and navigation targets were at least 44×44 px. Wide layouts also kept legends below the plot. These checks use a desktop browser with viewport overrides, not physical devices; no claim is made about Android/iOS performance or multitouch arbitration. Temporary viewport overrides were reset after verification.
+
+This record covers the local implementation and production build. Publication to GitHub Pages was not performed as part of this revision.
+
+### Earlier acceptance records
 
 Touch navigation is specified in [chart-navigation.md](chart-navigation.md). Controller simulations cover pan/pinch anchoring, zoom bounds, tap threshold, one/two/one contact transitions, extra contacts, momentum decay/interruption, reduced motion, cancellation, reset, independent panels and serialized/coalesced updates. These tests do not simulate a physical browser's touch arbitration.
 
@@ -22,10 +45,10 @@ Initial implementation verification (2026-11-16): 83 native statistical checks p
 
 ## Real-device release gate
 
-The follow-up [functional stress audit](audit-2026-11-16.md) records 200 additional scenarios, deliberate prior conflicts, graphical regressions, numerical-limit handling and native/webR parity. The stress suite is now a deployment gate.
+The earlier [functional stress audit](audit-2026-11-16.md) records 200 scenarios, deliberate prior conflicts, graphical regressions, numerical-limit handling and native/webR parity. The current suite expands this to 400 scenarios and remains a deployment gate.
 
 Physical Android Chrome and iOS Safari performance/memory checks are **pending until executed on those devices**. A desktop browser narrowed to 390 px validates responsive layout only. Do not describe emulation or desktop webR timings as real-device validation.
 
-Physical Android/iOS multitouch acceptance for the new navigation is also pending. In the desktop orientation regression, a wrapped posterior legend was found overlapping the curve after returning to a wide viewport. Explicit chart height, serialized resizing and Python's container-anchored legend corrected it; the final 390→1,440 px check showed the legend ending at the plot's upper edge, without overlap. Native mouse dragging continued to pan the axes.
+Physical Android/iOS multitouch acceptance for the navigation is also pending. The November 17 desktop orientation regression corrected a wrapped legend overlapping the curve through explicit height and serialized resizing. The November 27 revision moves posterior legends below the plot with dedicated responsive margins; see the current acceptance record above. Native mouse dragging remains supported.
 
-Record device, OS/browser version, cold-load time, n=2,500 update time, memory if observable, touch scrolling, layout, and pass/fail for all likelihoods. The initial webR download is substantially larger than a typical static page; lazy filesystem files remain on the same origin. A calculation timeout offers a worker restart and never silently switches to another inference implementation.
+Record device, OS/browser version, cold-load time, n=10,000 update time, memory if observable, touch scrolling, layout, and pass/fail for all likelihoods. The initial webR download is substantially larger than a typical static page; lazy filesystem files remain on the same origin. A calculation timeout offers a worker restart and never silently switches to another inference implementation.

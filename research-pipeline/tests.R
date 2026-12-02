@@ -62,4 +62,48 @@ out<-run_request(q);p<-out$panels[[1]]
 check(min(p$prior_curve$x)<=min(p$focus)&&max(p$prior_curve$x)>=max(p$focus),'Prior evaluated across posterior viewport')
 q$prior$family<-'reference';out<-run_request(q);p<-out$panels[[1]]
 check(p$expanded[1]<=p$truth&&p$expanded[2]>=p$truth,'Expanded reference view includes truth')
+
+
+# Version 2: sample prefixes, relative curves, view-only evaluation and hover data.
+for(model in c("bernoulli","binomial","geometric","poisson","normal","exponential","gamma","rayleigh")) {
+  q<-req(model,if(model=="normal")"both" else "unknown")
+  full<-simulate(model,q$gen,q$seed)
+  check(length(full)==10000,paste(model,"10000 observations"))
+  RNGkind("Mersenne-Twister","Inversion","Rejection");set.seed(q$seed);g<-q$gen
+  legacy<-switch(model,bernoulli=rbinom(2500,1,g$p),binomial=rbinom(2500,g$m,g$p),geometric=rgeom(2500,g$p),poisson=rpois(2500,g$rate),normal=rnorm(2500,g$mean,sqrt(g$variance)),exponential=rexp(2500,g$rate),gamma=rgamma(2500,g$shape,rate=g$rate),rayleigh=sqrt(-2*g$scale^2*log1p(-runif(2500))))
+  near(full[1:2500],legacy,paste(model,"legacy sequence preserved"),tol=0)
+  for(size in sample_sizes) {
+    q$n<-size;out<-run_request(q)
+    near(out$sample$values,full[seq_len(size)],paste(model,size,"prefix"),tol=0)
+    near(sum(vapply(out$observed$hover,function(row)row[[2]],numeric(1))),1,"Relative frequencies sum to one")
+    for(p in out$panels) {
+      check(all(p$curve$relative_y>=0 & p$curve$relative_y<=1),"Relative heights bounded")
+      near(max(p$curve$relative_y),1,"Finite posterior peak equals one")
+      check(all(diff(p$curve$x)>0),"Curve vertices increase")
+      before<-encode_json(out);rng<-.Random.seed
+      visible<-plot_curves(list(posterior=p$posterior,prior=p$prior,interval=p$summary$interval,range=p$focus))
+      check(identical(rng,.Random.seed),"Navigation does not consume randomness")
+      check(identical(before,encode_json(out)),"Navigation leaves exported result unchanged")
+      near(range(visible$curve$x),p$focus,"Finite curve spans viewport")
+    }
+  }
+}
+q<-req();q$mode<-"known";check(grepl('"status":"error"',run_json(q),fixed=TRUE),"Removed all-known mode rejected")
+q<-req("normal","known");check(grepl('"status":"error"',run_json(q),fixed=TRUE),"Removed Normal all-known mode rejected")
+q<-req();p<-run_request(q)$panels[[1]];near(p$expanded,c(0,1),"Beta overview is exact support")
+check(inherits(try(plot_curves(list(posterior=p$posterior,prior=p$prior,interval=p$summary$interval,range=c(-.1,1))),silent=TRUE),"try-error"),"Out-of-support plot rejected")
+for(d in list(distribution("beta",.5,.5),distribution("gamma",.5,2))) {
+  v<-if(d$type=="beta")c(0,1)else c(0,5);c<-curve(d,viewport=v)
+  check(c$normalization$kind=="visible_finite_peak" && nzchar(c$note),"Infinite peak disclosed")
+  near(max(c$relative_y),1,"Finite segment normalized")
+}
+c<-curve(distribution("beta",1,1),viewport=c(0,1));near(range(c$relative_y),c(1,1),"Uniform relative curve")
+q<-req("poisson");obs<-observed_plot("poisson",list(rate=10000),c(1,1000,10000))
+near(obs$x,c(1,1000,10000),"Wide discrete observations remain ungrouped")
+near(obs$y,rep(1/3,3),"Discrete frequencies are probabilities")
+obs<-observed_plot("normal",list(mean=0,variance=1),seq(-2,2,length.out=10))
+near(sum(obs$y*obs$width),1,"Continuous histogram area is one")
+check(startsWith(obs$hover[[1]][[1]],"["),"First histogram class includes lower endpoint")
+c<-curve(distribution("gamma",.5,2),viewport=c(1,10000))
+near(range(c$x),c(1,10000),"Singular distribution covers a viewport away from the singularity")
 cat(count,"statistical checks passed.\n")

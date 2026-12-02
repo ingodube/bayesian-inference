@@ -4,16 +4,19 @@ An introductory, browser-based laboratory for exploring how prior beliefs and sa
 
 [Open the dashboard](https://ingodube.github.io/bayesian-inference/)
 
-The interface starts empty. Choose a likelihood, specify generating parameters, declare which parameters are known, and generate a sample. Choose a compatible prior to see the analytic posterior, its mean, median and mode, and an adjustable equal-tailed credible interval (95% by default).
+The interface starts empty. Choose a likelihood, specify generating parameters, declare parameter knowledge for the Normal model, and generate a sample. Choose a compatible prior and enter its hyperparameters to see the analytic posterior, its mean, median and mode, and an adjustable equal-tailed credible interval (95% by default).
 
 ## Models
 
 Bernoulli, Binomial and Geometric with Beta priors; Poisson, Exponential and known-shape Gamma with Gamma priors; Rayleigh squared scale with an Inverse-Gamma prior; and three Normal models: unknown mean, unknown variance, or both unknown with a joint Normal–Inverse-Gamma prior. An advanced reference-prior mode checks posterior propriety explicitly.
 
-- Sample sizes: 20, 100, 500, 1,000 and 2,500, using prefixes of the same seeded sequence.
+- Sample sizes: 10, 20, 30, 100, 200, 500, 1,000, 2,500, 5,000 and 10,000, using prefixes of the same seeded sequence.
 - Observed-data histogram with generating distribution, sample mean and unbiased sample variance.
 - One active prior; changing its hyperparameters never changes the observations.
-- Marginal posterior plots, point estimates, interval shading, boundary-mode and undefined-moment handling.
+- Relative-height prior/posterior comparisons with Overview and Focus on posterior, support-constrained navigation, and curves reevaluated in R across the visible range.
+- Point-estimate cards, true generating values, credible limits and interval widths; explicit handling of infinite boundary peaks and undefined moments.
+- Native prior hyperparameters start empty. All numerical inputs use a decimal point.
+- Model explanations, mathematical formulas, support and applications appear before the observed data. Continuous histogram tooltips show class intervals and relative frequencies; discrete axes use integer ticks.
 - Rayleigh output on either squared scale or scale, with the correct transformed density and summaries.
 - Download observations as CSV and the complete experiment and build metadata as JSON.
 - English interface, responsive layout, no account, telemetry or computational server.
@@ -48,11 +51,13 @@ On Linux/macOS use `.venv/bin/python` in place of `.venv\Scripts\python`.
 ```powershell
 Rscript --vanilla research-pipeline/tests.R
 Rscript --vanilla research-pipeline/export-fixtures.R
+Rscript --vanilla research-pipeline/audit.R
 .\.venv\Scripts\python dashboard/build.py
 .\.venv\Scripts\python -m pytest dashboard/tests -q
 npm --prefix web test
 cd web
 node scripts/verify-parity.mjs
+node scripts/verify-parity.mjs ../artifacts/stress-fixtures.json
 npm run build
 ```
 

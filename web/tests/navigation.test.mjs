@@ -3,6 +3,27 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {pan,zoom,validView,copyView,frameWriter,touchNavigation} from '../src/touch-navigation.ts';
 import {readPlot} from '../src/plotly-surface.ts';
+import {constrainView, integerTickStep} from '../src/touch-navigation.ts';
+
+test('every navigation path clamps support and preserves relative-height scale',()=>{
+  const policy={support:{lower:0,upper:1},fixedY:[0,1.05]};
+  assert.deepEqual(constrainView({x:[-2,2],y:[-5,5]},policy),{x:[0,1],y:[0,1.05]});
+  assert.deepEqual(constrainView({x:[-.2,.3],y:[-1,2]},policy),{x:[0,.5],y:[0,1.05]});
+  const clock=fakeClock();let view={x:[0,1],y:[0,1.05]};
+  const nav=touchNavigation({initial:copyView(view),read:()=>view,box:()=>box,policy,reducedMotion:()=>false,tap:()=>{},write:v=>{
+    assert(v.x[0]>=0 && v.x[1]<=1);assert.deepEqual(v.y,[0,1.05]);view=v;
+  }},clock);
+  nav.zoom(.5);nav.shift(10000,10000);nav.zoom(1000);nav.reset();
+  nav.down(1,{x:50,y:50},0);nav.move(1,{x:300,y:300},20);nav.up(1,{x:300,y:300},20);
+  for(let i=0;i<70;i++)clock.step();
+  assert.deepEqual(constrainView({x:[-100,10],y:[0,1]}, {support:{lower:0,upper:null}}).x,[0,110]);
+  assert.deepEqual(constrainView({x:[-100,10],y:[0,1]}, {}).x,[-100,10]);
+});
+test('discrete ticks stay at integer values at all zoom levels',()=>{
+  for(const range of [[0,1],[.3,.4],[0,10000],[-1,500000]]){
+    const step=integerTickStep(range);assert(Number.isInteger(step));assert(step>=1);
+  }
+});
 
 const initial={x:[0,100],y:[0,50]}, box={left:10,top:20,width:200,height:100};
 function fakeClock(){

@@ -33,8 +33,8 @@ test("undefined prior omitted, coincident summaries grouped, range controllable"
     },
     focus: [0, 2],
     expanded: [-5, 5],
-    shade: { x: [0, 2], y: [0, 0] },
-    curve: { x: [0, 1, 2], y: [0, 1, 0] },
+    shade: { x: [0, 2], y: [0, 0], relative_y: [0, 0] },
+    curve: { x: [0, 1, 2], y: [0, 1, 0], relative_y: [0, 1, 0] },
     prior_curve: null,
   };
   const f = posteriorFigure(defs, bindings, panel, true);

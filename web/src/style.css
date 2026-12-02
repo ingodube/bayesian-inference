@@ -212,7 +212,7 @@ main {
   margin-top: 5px;
 }
 select,
-input[type="number"] {
+input[type="text"] {
   display: block;
   min-width: 0;
   width: 100%;
@@ -761,6 +761,70 @@ footer {
     padding-bottom: 24px;
   }
 }
+/* Learning and summaries follow the same quiet palette as the experiment. */
+.field-error { color: #a03f26; }
+input[aria-invalid="true"] { border-color: #a03f26; }
+.inference-target { font-size: 13px; padding: 10px 12px; background: #eaf2ec; border-radius: 4px; color: #086e70; }
+.learning { border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 24px 28px; margin-bottom: 32px; }
+.learning h2 { font-size: 24px; }
+.learning p, .learning li { font-size: 14px; }
+.learning .step-label { color: var(--teal); font-size: 10px; margin-bottom: 10px; }
+.formula-label { font-size: 11px; color: var(--muted); margin-top: 20px; }
+.math-formula { overflow-x: auto; overflow-y: hidden; padding: 10px 4px; }
+.math-formula .katex-display { margin: .5em 0; font-size: 1.02em; }
+.support { display: flex; flex-wrap: wrap; gap: 10px 20px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.support strong { color: var(--teal); }
+.support span { flex: 1 1 240px; color: var(--muted); }
+.applications { font-size: 13px; }
+.applications ul { margin: 8px 0 16px; padding-left: 20px; }
+.learning details { margin-bottom: 0; }
+.estimate-cards { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; margin: 18px 0 12px; }
+.estimate-card { border: 1px solid var(--line); border-top: 3px solid #798489; background: #fff; padding: 15px 14px; border-radius: 6px; min-width: 0; }
+.estimate-1 { border-top-color: #195876; }
+.estimate-2 { border-top-color: #705891; }
+.estimate-3 { border-top-color: #a05f46; }
+.estimate-card span, .interval-card span { display: block; font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+.estimate-card strong { display: block; font-size: 23px; font-weight: 500; line-height: 1.3; margin-bottom: 7px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.estimate-card small { display: block; font-size: 11px; }
+.interval-card { display: grid; grid-template-columns: 1.5fr repeat(3,1fr); gap: 12px; padding: 17px 18px; background: #e9f2ee; border: 1px solid #d0e1d8; border-radius: 6px; }
+.interval-card strong { color: #086e70; font-weight: 500; font-size: 18px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.interval-card small { font-size: 10px; display: block; }
+.view-switch { display: flex; gap: 6px; margin: 20px 0 12px; }
+.view-switch button { min-height: 44px; padding: 8px 14px; font-size: 12px; border-radius: 4px; border: 1px solid #cbd8d0; background: transparent; color: #435951; }
+.view-switch button[aria-pressed="true"] { background: #086e70; border-color: #086e70; color: #fff; }
+.plot-status { min-height: 19px; font-size: 11px; color: var(--muted); }
+.posterior-panel + .posterior-panel { border-top: 1px solid var(--line); margin-top: 24px; padding-top: 12px; }
+.panels.joint { display: block; }
+.prior-summary { border-bottom: 1px solid var(--line); margin-bottom: 12px; padding-bottom: 5px; }
+.author-card { display: flex; position: relative; align-items: center; gap: 26px; border: 1px solid #d0dfd5; border-radius: 12px; background: linear-gradient(110deg,#edf3ec,#f8f6ef); padding: 30px; margin: 50px 0 10px; overflow: hidden; }
+.author-card img { flex-shrink: 0; width: 128px; height: 128px; object-fit: cover; object-position: center 35%; border-radius: 50%; border: 5px solid #fff; }
+.author-copy { z-index: 1; }
+.author-copy .step-label { color: #087f80; margin-bottom: 7px; }
+.author-copy h2 { font-family: Georgia, serif; margin-bottom: 9px; }
+.author-copy > p:not(.step-label) { font-size: 13px; color: var(--muted); max-width: 430px; }
+.author-links { display: flex; flex-wrap: wrap; gap: 10px 20px; }
+.author-links a { font-size: 12px; color: #086e70; text-decoration: underline; text-underline-offset: 4px; min-height: 44px; display: flex; align-items: center; }
+.author-symbol { position: absolute; right: 25px; font-size: 150px; color: #dce7dc; font-family: Georgia,serif; line-height: 1; }
+@media(max-width:1100px) {
+  .estimate-cards { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .interval-card { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .interval-card > div:first-child { grid-column: 1 / -1; }
+  .interval-card strong { font-size: 16px; }
+}
+@media(max-width:700px) {
+  .learning { padding: 20px 18px; }
+  .learning h2 { font-size: 22px; }
+  .estimate-card { padding: 12px 10px; }
+  .estimate-card strong { font-size: 21px; }
+  .interval-card { padding: 15px 12px; gap: 12px 8px; }
+  .interval-card strong { font-size: 15px; }
+  .math-formula .katex-display { font-size: .88em; }
+  .author-card { padding: 24px 20px; flex-direction: column; align-items: flex-start; gap: 18px; }
+  .author-card img { width: 110px; height: 110px; }
+  .author-symbol { right: 15px; top: 15px; font-size: 130px; }
+  .author-copy h2 { font-size: 25px; }
+}
+
 .sample-link {
   display: block;
   margin-top: 10px;

@@ -51,6 +51,7 @@ jobs:
           name: statistical-validation
           path: |
             artifacts/parity-report.json
+            artifacts/stress-parity-report.json
             artifacts/stress-audit.json
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request'

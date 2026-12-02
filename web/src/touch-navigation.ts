@@ -8,6 +8,24 @@ export const validRange = (r: Range) => r.every(Number.isFinite) &&
   Number.isFinite(r[1] - r[0]) && r[1] > r[0] &&
   r[1] - r[0] > 16 * Number.EPSILON * Math.max(Math.abs(r[0]), Math.abs(r[1]), Number.MIN_VALUE);
 export const validView = (v: View) => validRange(v.x) && validRange(v.y);
+export type ViewPolicy = { support?: { lower: number | null; upper: number | null }; fixedY?: Range; discrete?: boolean };
+export function constrainView(view: View, policy: ViewPolicy = {}): View {
+  const next = copyView(view), lower = policy.support?.lower, upper = policy.support?.upper;
+  if (lower != null && upper != null && next.x[1] - next.x[0] >= upper - lower) next.x = [lower, upper];
+  else {
+    if (lower != null && next.x[0] < lower) { next.x[1] += lower - next.x[0]; next.x[0] = lower; }
+    if (upper != null && next.x[1] > upper) { next.x[0] -= next.x[1] - upper; next.x[1] = upper; }
+    if (lower != null) next.x[0] = Math.max(lower, next.x[0]);
+    if (upper != null) next.x[1] = Math.min(upper, next.x[1]);
+  }
+  if (policy.fixedY) next.y = [...policy.fixedY];
+  return next;
+}
+export function integerTickStep(range: Range) {
+  const rough = Math.max(1, (range[1] - range[0]) / 8);
+  const power = 10 ** Math.floor(Math.log10(rough));
+  return Math.max(1, Math.ceil(([1, 2, 5, 10].find(v => v * power >= rough) ?? 10) * power));
+}
 export function pan(v: View, dx: number, dy: number, box: Box): View {
   const x = -dx / box.width * (v.x[1] - v.x[0]);
   const y = dy / box.height * (v.y[1] - v.y[0]);
@@ -56,6 +74,7 @@ export function frameWriter(write: (v: View) => Promise<unknown>, clock: Clock, 
 export function touchNavigation(host: {
   read: () => View; box: () => Box; initial: View;
   write: (v: View) => void; tap: (p: Point) => void; reducedMotion: () => boolean;
+  policy?: ViewPolicy;
 }, clock: Clock) {
   const pointers = new Map<number, Point>();
   let view = copyView(host.read()), origin = copyView(view), start: Point[] = [];
@@ -65,7 +84,7 @@ export function touchNavigation(host: {
   const center = (p: Point[]) => ({ x: (p[0].x+p[1].x)/2, y: (p[0].y+p[1].y)/2 });
   const distance = (p: Point[]) => Math.hypot(p[1].x-p[0].x, p[1].y-p[0].y);
   function stop() { if (animation !== undefined) clock.cancel(animation); animation = undefined; }
-  function apply(next: View) { if (validView(next)) { view = next; host.write(next); } }
+  function apply(next: View) { next = constrainView(next, host.policy); if (validView(next)) { view = next; host.write(next); } }
   function rebase() { start = points().map(p=>({...p})); origin = copyView(view); history = []; }
   function sample(p: Point, t: number) {
     history.push({p:{...p},t}); history = history.filter(s=>t-s.t<=80);

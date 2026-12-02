@@ -8,7 +8,7 @@ export const catalog: Record<Model, ModelSpec> = {
     fields: [
       {
         key: "p",
-        label: "Generating probability",
+        label: "Generating probability p",
         value: 0.4,
         min: 0,
         max: 1,
@@ -25,7 +25,7 @@ export const catalog: Record<Model, ModelSpec> = {
     fields: [
       {
         key: "p",
-        label: "Generating probability",
+        label: "Generating probability p",
         value: 0.4,
         min: 0,
         max: 1,
@@ -33,6 +33,7 @@ export const catalog: Record<Model, ModelSpec> = {
       },
       {
         key: "m",
+        integer: true,
         label: "Known trials per observation",
         value: 10,
         min: 1,
@@ -48,9 +49,9 @@ export const catalog: Record<Model, ModelSpec> = {
     fields: [
       {
         key: "p",
-        label: "Generating probability",
+        label: "Generating probability p",
         value: 0.3,
-        min: 0.00001,
+        positive: true,
         max: 1,
         step: 0.01,
       },
@@ -59,14 +60,14 @@ export const catalog: Record<Model, ModelSpec> = {
   poisson: {
     label: "Poisson",
     description: "Independent event counts with equal, unit exposure.",
-    parameter: "rate lambda",
+    parameter: "rate λ",
     family: "Gamma",
     fields: [
       {
         key: "rate",
-        label: "Generating rate",
+        label: "Generating rate λ",
         value: 4,
-        min: 0.00001,
+        positive: true,
         step: 0.1,
       },
     ],
@@ -78,12 +79,12 @@ export const catalog: Record<Model, ModelSpec> = {
     parameter: "",
     family: "",
     fields: [
-      { key: "mean", label: "Generating mean", value: 5, step: 0.5 },
+      { key: "mean", label: "Generating mean μ", value: 5, step: 0.5 },
       {
         key: "variance",
-        label: "Generating variance",
+        label: "Generating variance σ²",
         value: 30,
-        min: 0.00001,
+        positive: true,
         step: 1,
         help: "This is variance, not standard deviation.",
       },
@@ -93,14 +94,14 @@ export const catalog: Record<Model, ModelSpec> = {
     label: "Exponential",
     description:
       "Positive waiting times with a constant event rate. Mean waiting time is 1 / rate.",
-    parameter: "rate lambda",
+    parameter: "rate λ",
     family: "Gamma",
     fields: [
       {
         key: "rate",
-        label: "Generating rate",
+        label: "Generating rate λ",
         value: 1,
-        min: 0.00001,
+        positive: true,
         step: 0.1,
       },
     ],
@@ -109,21 +110,21 @@ export const catalog: Record<Model, ModelSpec> = {
     label: "Gamma",
     description:
       "Positive measurements with known shape and unknown rate. This version requires the shape to be known.",
-    parameter: "rate lambda",
+    parameter: "rate λ",
     family: "Gamma",
     fields: [
       {
         key: "shape",
-        label: "Generating / known shape",
+        label: "Known shape k",
         value: 3,
-        min: 0.00001,
+        positive: true,
         step: 0.1,
       },
       {
         key: "rate",
-        label: "Generating rate",
+        label: "Generating rate λ",
         value: 1,
-        min: 0.00001,
+        positive: true,
         step: 0.1,
       },
     ],
@@ -132,14 +133,14 @@ export const catalog: Record<Model, ModelSpec> = {
     label: "Rayleigh",
     description:
       "Nonnegative magnitudes. Location is fixed at zero. Conjugate inference is on the squared scale.",
-    parameter: "squared scale sigma²",
+    parameter: "squared scale σ²",
     family: "Inverse-Gamma",
     fields: [
       {
         key: "scale",
-        label: "Generating scale sigma",
+        label: "Generating scale σ",
         value: 2,
-        min: 0.00001,
+        positive: true,
         step: 0.1,
       },
     ],

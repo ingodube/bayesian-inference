@@ -6,6 +6,7 @@ scalar <- function(x, name, lower=-Inf, upper=Inf, integer=FALSE) {
   as.numeric(x)
 }
 positive <- function(x, name) { x <- scalar(x,name); if(x<=0) stop(paste(name,"must be positive"),call.=FALSE); x }
+sample_sizes <- c(10,20,30,100,200,500,1000,2500,5000,10000)
 distribution <- function(type, a=NA_real_, b=NA_real_, m=0, v=1, df=NA_real_) list(type=type,a=a,b=b,m=m,v=v,df=df)
 dq <- function(d,p) switch(d$type,
   beta=qbeta(p,d$a,d$b), gamma=qgamma(p,d$a,rate=d$b),
@@ -46,27 +47,74 @@ summarize_distribution <- function(d,level,strict=TRUE) {
        median=moment(dq(d,0.5)),variance=moment(variance,reason="The variance is not finite for these parameters."),
        mode=list(values=unname(modes),status=mode_status),interval=list(lower=ci[1],upper=ci[2],width=diff(ci),level=level,method="equal_tailed",status=if(all(is.finite(ci)))"finite" else "numerical_limit"))
 }
-curve <- function(d, extra=numeric()) {
-  p<-sort(unique(c(seq(0.0005,0.9995,length.out=401),seq(0.01,0.99,length.out=250))))
-  quantiles<-dq(d,p); finite<-quantiles[is.finite(quantiles)]
-  if(length(finite)<2)finite<-sort(unique(c(finite,extra[is.finite(extra)])))
-  if(length(finite)<2)stop("Distribution cannot be plotted at numerical precision.")
-  bounds<-range(finite); x<-sort(unique(c(finite,seq(bounds[1],bounds[2],length.out=301),extra[is.finite(extra)])))
-  if(d$type %in% c("ig","sqrtig","gamma")) x<-x[x>0]
-  if(d$type=="beta") x<-x[x>0 & x<1]
-  y<-dd(d,x); ok<-is.finite(x)&is.finite(y)
-  list(x=unname(x[ok]),y=unname(y[ok]))
+parameter_support <- function(d) list(lower=if(d$type %in% c("normal","student"))NULL else 0,
+                                     upper=if(d$type=="beta")1 else NULL)
+log_density <- function(d,x) {
+  if(d$type %in% c("ig","sqrtig")) {
+    y<-rep(-Inf,length(x));i<-x>0;z<-x[i]
+    y[i]<-if(d$type=="ig")d$a*log(d$b)-lgamma(d$a)-(d$a+1)*log(z)-d$b/z else
+      log(2)+d$a*log(d$b)-lgamma(d$a)-(2*d$a+1)*log(z)-d$b/z^2
+    return(y)
+  }
+  switch(d$type,beta=dbeta(x,d$a,d$b,log=TRUE),gamma=dgamma(x,d$a,rate=d$b,log=TRUE),
+    normal=dnorm(x,d$m,sqrt(d$v),log=TRUE),student=dt((x-d$m)/sqrt(d$v),d$df,log=TRUE)-log(d$v)/2)
+}
+plot_range <- function(values,d,padding=TRUE) {
+  values<-values[is.finite(values)]; bounds<-range(values)
+  if(length(values)<2 || !is.finite(diff(bounds)) || diff(bounds)<=0) stop("Plot range exceeds numerical precision.")
+  if(padding)bounds<-bounds+c(-1,1)*diff(bounds)*.05
+  support<-parameter_support(d)
+  if(!is.null(support$lower))bounds[1]<-max(bounds[1],support$lower)
+  if(!is.null(support$upper))bounds[2]<-min(bounds[2],support$upper)
+  unname(bounds)
+}
+curve <- function(d, extra=numeric(), viewport=NULL) {
+  if(is.null(viewport))viewport<-plot_range(c(dq(d,c(.001,.999)),extra),d)
+  q<-dq(d,seq(.0005,.9995,length.out=401)); q<-q[is.finite(q)&q>=viewport[1]&q<=viewport[2]]
+  modes<-summarize_distribution(d,.95,strict=FALSE)$mode$values
+  x<-sort(unique(c(viewport,seq(viewport[1],viewport[2],length.out=801),q,modes,extra)))
+  x<-x[is.finite(x)&x>=viewport[1]&x<=viewport[2]]
+  # Infinite boundary peaks are displayed only on a finite interior segment.
+  # A deterministic 1/2048 viewport inset prevents machine-epsilon samples dominating the drawing.
+  singular_left<-(d$type=="beta" || d$type=="gamma") && d$a<1
+  singular_right<-d$type=="beta" && d$b<1
+  inset<-diff(viewport)/2048
+  if(singular_left && viewport[1]==0)x<-x[x>=inset]
+  if(singular_right && viewport[2]==1)x<-x[x<=1-inset]
+  ly<-log_density(d,x);ok<-!is.na(ly)&ly!=Inf;x<-x[ok];ly<-ly[ok]
+  singular<-singular_left || singular_right
+  peak<-if(singular)max(ly) else max(log_density(d,if(length(modes))modes else .5))
+  relative<-if(is.finite(peak))exp(pmin(0,ly-peak)) else rep(0,length(ly))
+  y<-exp(ly);y[!is.finite(y)]<-NA_real_
+  list(x=unname(x),y=unname(y),relative_y=unname(relative),
+       normalization=list(kind=if(singular)"visible_finite_peak" else "distribution_peak",log_height=if(is.finite(peak))peak else NULL),
+       note=if(singular)"This curve diverges at a support boundary. Its finite visible segment is scaled to 1; that reference changes with the view. The infinite endpoint is omitted." else "")
+}
+# Presentation-only reevaluation: no RNG, observations, or posterior updates.
+plot_curves <- function(r) {
+  d<-r$posterior
+  if(!is_proper(d))stop("A proper posterior is required for plotting.")
+  viewport<-unlist(r$range,use.names=FALSE)
+  if(length(viewport)!=2 || any(!is.finite(viewport)) || !is.finite(diff(viewport)) || diff(viewport)<=0)stop("Invalid plot range.")
+  support<-parameter_support(d)
+  if((!is.null(support$lower)&&viewport[1]<support$lower)||(!is.null(support$upper)&&viewport[2]>support$upper))stop("Plot range is outside the parameter support.")
+  extra<-c(r$interval$lower,r$interval$upper)
+  pc<-curve(d,extra,viewport)
+  prior<-if(is.null(r$prior))NULL else curve(r$prior,c(extra,pc$x),viewport)
+  if(!is.null(prior))pc<-curve(d,c(extra,prior$x),viewport)
+  mask<-pc$x>=r$interval$lower & pc$x<=r$interval$upper
+  list(curve=pc,prior_curve=prior,shade=list(x=pc$x[mask],y=pc$y[mask],relative_y=pc$relative_y[mask]),range=unname(viewport))
 }
 simulate <- function(model,g,seed) {
   RNGkind("Mersenne-Twister","Inversion","Rejection"); set.seed(seed)
-  switch(model,bernoulli=rbinom(2500,1,g$p),binomial=rbinom(2500,g$m,g$p),
-    geometric=rgeom(2500,g$p),poisson=rpois(2500,g$rate),normal=rnorm(2500,g$mean,sqrt(g$variance)),
-    exponential=rexp(2500,g$rate),gamma=rgamma(2500,g$shape,rate=g$rate),
-    rayleigh=sqrt(-2*g$scale^2*log1p(-runif(2500))))
+  switch(model,bernoulli=rbinom(10000,1,g$p),binomial=rbinom(10000,g$m,g$p),
+    geometric=rgeom(10000,g$p),poisson=rpois(10000,g$rate),normal=rnorm(10000,g$mean,sqrt(g$variance)),
+    exponential=rexp(10000,g$rate),gamma=rgamma(10000,g$shape,rate=g$rate),
+    rayleigh=sqrt(-2*g$scale^2*log1p(-runif(10000))))
 }
 validate_request <- function(r) {
   if(!r$model %in% c("bernoulli","binomial","geometric","poisson","normal","exponential","gamma","rayleigh")) stop("Choose a valid likelihood.")
-  scalar(r$n,"sample size",20,2500,TRUE); if(!r$n %in% c(20,100,500,1000,2500)) stop("Unsupported sample size.")
+  scalar(r$n,"sample size",10,10000,TRUE); if(!r$n %in% sample_sizes) stop("Unsupported sample size.")
   scalar(r$seed,"seed",0,2147483646,TRUE); scalar(r$level,"credible level",0.50,0.99)
   g<-r$gen
   if(r$model %in% c("bernoulli","binomial","geometric")) {
@@ -77,34 +125,30 @@ validate_request <- function(r) {
   if(r$model=="gamma") positive(g$shape,"Known shape")
   if(r$model=="rayleigh") positive(g$scale,"Generating scale")
   if(r$model=="normal") {scalar(g$mean,"generating mean");positive(g$variance,"Generating variance")}
-  if(r$model=="normal" && !r$mode %in% c("mean","variance","both","known")) stop("Declare which Normal parameters are known.")
-  if(r$model!="normal" && !r$mode %in% c("unknown","known")) stop("Declare which parameters are known.")
+  if(r$model=="normal" && !r$mode %in% c("mean","variance","both")) stop("Declare which Normal parameters are known.")
+  if(r$model!="normal" && !identical(r$mode,"unknown")) stop("This model requires an unknown inference parameter.")
   invisible(r)
 }
 observed_plot <- function(model,g,x) {
   discrete<-model %in% c("bernoulli","binomial","geometric","poisson")
-  if(discrete && diff(range(x))<=100) {
-    bx<-seq(min(x),max(x)); by<-tabulate(match(x,bx),length(bx))/length(x); widths<-rep(0.82,length(bx))
-    upper<-if(model=="bernoulli")1 else if(model=="binomial")g$m else if(model=="geometric")qgeom(0.999,g$p) else qpois(0.999,g$rate)
-    tx<-if(upper<=150)0:upper else seq(min(x),max(x))
+  if(discrete) {
+    bx<-sort(unique(c(x,if(model=="bernoulli")0:1 else numeric())))
+    by<-tabulate(match(x,bx),length(bx))/length(x);widths<-rep(.82,length(bx))
+    upper<-switch(model,bernoulli=1,binomial=g$m,geometric=qgeom(.999,g$p),poisson=qpois(.999,g$rate))
+    lower<-if(model=="poisson")qpois(.001,g$rate) else 0
+    tx<-if(upper-lower<=150)seq(lower,upper) else sort(unique(c(bx,floor(seq(min(c(lower,x)),max(c(upper,x)),length.out=301)))))
     ty<-switch(model,bernoulli=dbinom(tx,1,g$p),binomial=dbinom(tx,g$m,g$p),geometric=dgeom(tx,g$p),poisson=dpois(tx,g$rate))
-    note<-"Bars show observed proportions; markers show generating probabilities."
+    hover<-lapply(seq_along(bx),function(i)list(format(bx[i],scientific=FALSE,trim=TRUE),by[i]))
+    note<-"Bars show the relative frequency of each integer value; markers show generating probabilities."
   } else {
-    if(discrete) {
-      br<-seq(floor(min(x))-0.5,ceiling(max(x))+0.5,length.out=41)
-      h<-hist(x,breaks=br,plot=FALSE); widths<-diff(h$breaks);bx<-h$mids;by<-h$counts/length(x)/widths
-      cdf<-function(z) switch(model,binomial=pbinom(z,g$m,g$p),geometric=pgeom(z,g$p),poisson=ppois(z,g$rate))
-      tx<-bx;ty<-(cdf(floor(h$breaks[-1]))-cdf(floor(h$breaks[-length(h$breaks)])))/widths
-      note<-"Integer values are grouped. Heights are probability per unit; generating masses use the same bins."
-    } else {
-      h<-hist(x,breaks="FD",plot=FALSE); bx<-h$mids;by<-h$density;widths<-diff(h$breaks)
-      tx<-seq(min(h$breaks),max(h$breaks),length.out=501)
-      ty<-switch(model,normal=dnorm(tx,g$mean,sqrt(g$variance)),exponential=dexp(tx,g$rate),gamma=dgamma(tx,g$shape,rate=g$rate),rayleigh=ifelse(tx>=0,tx/g$scale^2*exp(-tx^2/(2*g$scale^2)),0))
-      note<-"Histogram area is one. The line is the generating density, not a posterior."
-    }
+    h<-hist(x,breaks="FD",plot=FALSE);bx<-h$mids;by<-h$density;widths<-diff(h$breaks)
+    tx<-seq(min(h$breaks),max(h$breaks),length.out=501)
+    ty<-switch(model,normal=dnorm(tx,g$mean,sqrt(g$variance)),exponential=dexp(tx,g$rate),gamma=dgamma(tx,g$shape,rate=g$rate),rayleigh=ifelse(tx>=0,tx/g$scale^2*exp(-tx^2/(2*g$scale^2)),0))
+    hover<-lapply(seq_along(bx),function(i)list(paste0(if(i==1)"[" else "(",format(h$breaks[i],digits=8,trim=TRUE),", ",format(h$breaks[i+1],digits=8,trim=TRUE),"]"),h$counts[i]/length(x)))
+    note<-"Bar area is relative frequency; bar height is density (frequency divided by class width). Hover for the class and its frequency. The line is the generating density."
   }
   good<-is.finite(ty)
-  list(x=unname(bx),y=unname(by),width=unname(widths),theory_x=unname(tx[good]),theory_y=unname(ty[good]),discrete=discrete,note=note)
+  list(x=unname(bx),y=unname(by),width=unname(widths),hover=hover,theory_x=unname(tx[good]),theory_y=unname(ty[good]),discrete=discrete,note=note)
 }
 posterior_models <- function(r,x) {
   n<-length(x);S<-sum(x);g<-r$gen;h<-r$prior;ref<-identical(h$family,"reference");p<-NULL;post<-NULL
@@ -169,27 +213,27 @@ run_request <- function(r, observations=NULL) {
   if(length(sequence)<r$n || any(!is.finite(sequence)))stop("Simulation exceeded numerical limits. Use less extreme parameters.")
   x<-sequence[seq_len(r$n)]
   if(any(!is.finite(c(mean(x),var(x),sum(x),sum(x^2)))))stop("Sample summaries exceed numerical precision. Use less extreme generating parameters.")
-  result<-list(schema_version=1,request=r,sample=list(values=unname(x),n=length(x),mean=mean(x),variance=var(x),sum=sum(x),sum_squares=sum(x^2),rng="Mersenne-Twister / Inversion / Rejection",r_version=as.character(getRversion())),observed=observed_plot(r$model,r$gen,x),panels=list(),note="",formula="",status="sample")
-  if(r$mode=="known" || is.null(r$prior) || identical(r$prior$family,""))return(result)
+  result<-list(schema_version=2,request=r,sample=list(values=unname(x),n=length(x),mean=mean(x),variance=var(x),sum=sum(x),sum_squares=sum(x^2),rng="Mersenne-Twister / Inversion / Rejection",r_version=as.character(getRversion())),observed=observed_plot(r$model,r$gen,x),panels=list(),note="",formula="",status="sample")
+  if(is.null(r$prior) || identical(r$prior$family,""))return(result)
   mods<-posterior_models(r,x)
   if(!all(vapply(mods$items,function(z)is_proper(z$posterior),logical(1)))) {
     result$status<-"improper";result$note<-"This reference prior and these data do not produce a proper posterior. Estimates and credible intervals are unavailable.";return(result)
   }
   result$panels<-lapply(mods$items,function(z) {
-    summary<-summarize_distribution(z$posterior,r$level);pc<-curve(z$posterior,c(summary$interval$lower,summary$interval$upper,summary$median$value))
-    mask<-pc$x>=summary$interval$lower & pc$x<=summary$interval$upper
-    bounds<-dq(z$posterior,c(0.001,0.999));prior_summary<-if(is.null(z$prior))NULL else summarize_distribution(z$prior,r$level,strict=FALSE)
-    prior_bounds<-if(is.null(z$prior))numeric() else dq(z$prior,c(0.001,0.999))
+    summary<-summarize_distribution(z$posterior,r$level)
+    bounds<-plot_range(c(dq(z$posterior,c(.001,.999)),summary$interval$lower,summary$interval$upper),z$posterior)
+    prior_summary<-if(is.null(z$prior))NULL else summarize_distribution(z$prior,r$level,strict=FALSE)
+    prior_bounds<-if(is.null(z$prior))numeric() else dq(z$prior,c(.001,.999))
     plot_note<-if(any(!is.finite(prior_bounds)))"The prior has tails beyond numerical plotting precision. The posterior remains valid; unavailable prior limits are marked below." else ""
-    expanded<-range(c(bounds,prior_bounds[is.finite(prior_bounds)],z$truth,summary$mode$values))
-    # Evaluate both densities across the displayed domain, including near the other peak.
-    domain<-seq(expanded[1],expanded[2],length.out=401)
-    prior_curve<-if(is.null(z$prior))NULL else curve(z$prior,c(pc$x,domain))
-    pc<-curve(z$posterior,c(pc$x,domain,if(is.null(prior_curve))numeric() else prior_curve$x))
-    mask<-pc$x>=summary$interval$lower & pc$x<=summary$interval$upper
-    list(target=z$target,truth=z$truth,posterior=z$posterior,prior=z$prior,summary=summary,prior_summary=prior_summary,curve=pc,prior_curve=prior_curve,shade=list(x=pc$x[mask],y=pc$y[mask]),focus=unname(bounds),expanded=unname(expanded),plot_note=plot_note,boundary_note=if(z$posterior$type=="beta" || z$posterior$type=="gamma") "Boundary modes may be limiting maxima. Infinite endpoint densities are not drawn." else "")
+    expanded<-if(z$posterior$type=="beta")c(0,1) else plot_range(c(bounds,prior_bounds[is.finite(prior_bounds)],z$truth),z$posterior)
+    curves<-plot_curves(list(posterior=z$posterior,prior=z$prior,interval=summary$interval,range=expanded))
+    c(list(target=math_symbols(z$target),truth=z$truth,posterior=z$posterior,prior=z$prior,summary=summary,prior_summary=prior_summary,
+      prior_concentration=if(!is.null(z$prior)&&z$prior$type=="beta")z$prior$a+z$prior$b else NULL,
+      support=parameter_support(z$posterior),focus=bounds,expanded=expanded,plot_note=plot_note,
+      boundary_note=if(z$posterior$type %in% c("beta","gamma"))"Boundary modes may be limiting maxima." else ""),curves)
+
   })
-  result$status<-"posterior";result$note<-mods$note;result$formula<-mods$formula;result
+  result$status<-"posterior";result$note<-math_symbols(mods$note);result$formula<-formula_symbols(mods$formula);result
 }
 # Small JSON encoder keeps the browser engine free of downloaded R packages.
 # Only engine-created lists, numeric vectors, booleans and strings are serialized.
@@ -212,3 +256,14 @@ encode_json <- function(x) {
   sprintf("%.17g",x)
 }
 run_json <- function(request) tryCatch(encode_json(run_request(request)),error=function(e)encode_json(list(status="error",message=conditionMessage(e))))
+
+math_symbols <- function(s) {
+  for(pair in list(c("sigma^2","σ²"),c("sigma","σ"),c("lambda","λ"),c("mu","μ"),c("kappa","κ")))s<-gsub(pair[1],pair[2],s,fixed=TRUE)
+  s
+}
+formula_symbols <- function(s) {
+  s<-math_symbols(s)
+  s<-gsub("\\ba\\b","α",s);s<-gsub("\\bb\\b","β",s)
+  s
+}
+plot_json <- function(request) tryCatch(encode_json(plot_curves(request)),error=function(e)encode_json(list(status="error",message=conditionMessage(e))))

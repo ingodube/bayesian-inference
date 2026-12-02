@@ -13,22 +13,15 @@ export function bindFigure(template, bindings, source) {
   }
   return f;
 }
-export function posteriorFigure(definitions, bindings, panel, expanded) {
-  const f = bindFigure(definitions.posterior, bindings.posterior, panel);
-  f.layout.xaxis.title = { text: panel.target };
-  f.layout.xaxis.range = expanded ? panel.expanded : panel.focus;
+export function posteriorFigure(definitions, bindings, panel, expanded, curves = panel) {
+  const f = bindFigure(definitions.posterior, bindings.posterior, curves);
+  f.layout.xaxis.title = { ...f.layout.xaxis.title, text: panel.target };
+  f.layout.xaxis.range = curves === panel ? (expanded ? panel.expanded : panel.focus) : curves.range;
+  if (panel.support?.lower != null) f.layout.xaxis.minallowed = panel.support.lower;
+  if (panel.support?.upper != null) f.layout.xaxis.maxallowed = panel.support.upper;
+  f.layout.meta = { ...f.layout.meta, support: panel.support, fixedY: [0, 1.05] };
   f.data[0].name = `${Math.round(panel.summary.interval.level * 100)}% credible interval`;
-  const height = Math.max(...panel.curve.y);
-  const range = f.layout.xaxis.range;
-  const visibleHeights = [
-    ...panel.curve.x.map((x, i) =>
-      x >= range[0] && x <= range[1] ? panel.curve.y[i] : 0,
-    ),
-    ...array(panel.prior_curve?.x).map((x, i) =>
-      x >= range[0] && x <= range[1] ? panel.prior_curve.y[i] : 0,
-    ),
-  ];
-  f.layout.yaxis.range = [0, Math.max(...visibleHeights) * 1.08];
+  f.layout.yaxis.range = [0, 1.05];
   const mode = array(panel.summary.mode.values);
   const marks = [
     ["truth", panel.truth, "True generating value"],
@@ -49,8 +42,14 @@ export function posteriorFigure(definitions, bindings, panel, expanded) {
   for (const g of groups) {
     const trace = structuredClone(definitions.markers[g.kind]);
     trace.x = [g.value, g.value];
-    trace.y = [0, height * 0.92];
+    trace.y = [0, 1];
     trace.name = `${g.labels.join(" / ")}: ${Number(g.value.toPrecision(5))}`;
+    f.data.push(trace);
+  }
+  if (definitions.interval_boundary) for (const [name, value] of [["Lower credible limit", panel.summary.interval.lower], ["Upper credible limit", panel.summary.interval.upper]]) {
+    if (!Number.isFinite(value)) continue;
+    const trace = structuredClone(definitions.interval_boundary);
+    trace.x = [value, value]; trace.y = [0, 1]; trace.name = `${name}: ${value.toPrecision(9)}`;
     f.data.push(trace);
   }
   return f;

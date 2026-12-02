@@ -16,11 +16,11 @@ export interface Request {
   level: number;
   prior: {
     family: string;
-    a: number;
-    b: number;
-    m: number;
-    v: number;
-    k: number;
+    a?: number;
+    b?: number;
+    m?: number;
+    v?: number;
+    k?: number;
   };
   scale: string;
 }
@@ -44,13 +44,25 @@ export interface Panel {
   prior: Record<string, unknown> | null;
   summary: Summary;
   prior_summary: Summary | null;
-  curve: { x: number[]; y: number[] };
-  prior_curve: { x: number[]; y: number[] } | null;
-  shade: { x: number[]; y: number[] };
+  curve: Curve;
+  prior_curve: Curve | null;
+  shade: { x: number[]; y: number[]; relative_y: number[] };
+  support: { lower: number | null; upper: number | null };
+  prior_concentration: number | null;
+  range: number[];
   focus: number[];
   expanded: number[];
   boundary_note: string;
 }
+export interface Curve {
+  x: number[];
+  y: (number | null)[];
+  relative_y: number[];
+  normalization: { kind: string; log_height: number | null };
+  note: string;
+}
+export type CurveResult = Pick<Panel, "curve" | "prior_curve" | "shade" | "range"> & { status?: string; message?: string };
+export type CurveRequest = Pick<Panel, "posterior" | "prior"> & { interval: Summary["interval"]; range: number[] };
 export interface Result {
   status: string;
   message?: string;
@@ -73,11 +85,13 @@ export interface Result {
 export interface Field {
   key: string;
   label: string;
-  value: number;
+  value?: number;
   min?: number;
   max?: number;
   step?: number;
   help?: string;
+  positive?: boolean;
+  integer?: boolean;
 }
 export interface ModelSpec {
   label: string;

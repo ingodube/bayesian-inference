@@ -34,15 +34,15 @@ Improper priors are implemented as explicit limits, not tiny positive hyperparam
 
 ## Simulation and state
 
-R uses Mersenne-Twister/Inversion/Rejection and a recorded integer seed to generate exactly 2,500 iid observations. Each n uses a prefix. Generating parameters and the seed determine sample identity; prior and credible level determine inference identity. Known parameters equal the generating values only after an explicit declaration by the user. Prior hyperparameters are never silently estimated from the sample or set to its true generating parameter.
+R uses Mersenne-Twister/Inversion/Rejection and a recorded integer seed to generate exactly 10,000 iid observations. Each n uses a prefix. Generating parameters and the seed determine sample identity; prior and credible level determine inference identity. Normal parameters become known only after the corresponding user declaration. Binomial trials and Gamma shape are explicitly labeled as known design inputs; all other selectable models automatically infer their single supported target. No all-known inference mode is accepted. Prior hyperparameters are never silently estimated from the sample or set to its true generating parameter.
 
 All primary priors are proper. Broadness is not labeled universally noninformative. A single realized sample cannot demonstrate frequentist bias, error or coverage. Sample variance divides by n-1. Credible intervals use exact-family quantiles with equal tail probability and default probability .95 (allowed .50–.99). HPD is outside v1.
 
-## Version 1 interfaces
+## Version 2 interfaces
 
 `ModelSpec` describes fields, support conventions and allowed prior families. `ScenarioRequest` contains model, gen, mode, n, seed, level, prior and display scale. `SampleState` is implicit in the request and deterministically regenerated; results include active observations, sufficient statistics, RNG and R version. This avoids long-lived sample caches while preserving identical data.
 
-`ScenarioResult` contains request, sample, observed histogram, marginal panels, formula, notes and status: sample, posterior, improper or error. Each summary includes a numeric value or null plus status/reason. Mode has a list of values and state (finite, boundary, boundary_multiple, all_values). Single numeric vectors may serialize as scalars; presentation bindings normalize these to arrays. No nonfinite numbers are serialized as zero.
+`ScenarioResult` has `schema_version: 2` and contains request, sample, observed histogram, marginal panels, formula, notes and status: sample, posterior, improper or error. Each summary includes a numeric value or null plus status/reason. Mode has a list of values and state (finite, boundary, boundary_multiple, all_values). Single numeric vectors may serialize as scalars; presentation bindings normalize these to arrays. No nonfinite numbers are serialized as zero.
 
 `BuildManifest` records schema version, commit, Python/Plotly/R/webR versions, file sizes and SHA-256 hashes of charts, bindings and kernel. The self-hosted runtime has a separate integrity manifest. JSON downloads include both build provenance and scenario results.
 
@@ -56,3 +56,23 @@ All primary priors are proper. Broadness is not labeled universally noninformati
 ## Reusable workflow
 
 Preserve this R → Python/Plotly → webR → GitHub Pages boundary for later methods. After the workflow stabilizes, a repository-local skill is recommended to encode the statistical extension checklist, artifact generation, parity checks and release procedure.
+
+## Relative-height comparisons and view-only computation
+
+The displayed prior and posterior are shape comparisons, not normalized density plots. R retains original densities in `curve.y` and supplies `curve.relative_y`. For finite maxima, relative height is `exp(log_density(x) - log_density(mode))`; including the mode in the grid avoids missing narrow peaks at large n. The reference is the distribution's global peak, so focusing on a tail does not turn that tail into a new peak. A uniform Beta curve has relative height one throughout [0,1]. Raw overflow is serialized as null, never a fabricated zero; the log-based relative curve can remain representable.
+
+For a Beta or Gamma with infinite boundary height, the reference is the largest finite log-density evaluated in the visible segment. If the viewport touches the singular boundary, samples closer than 1/2048 of the viewport span to that boundary are omitted. When the boundary is outside the viewport no inset is applied. This deterministic display convention avoids making machine-epsilon samples the scale reference. It is disclosed beside the chart and encoded as `normalization.kind: visible_finite_peak`; finite-peak curves use `distribution_peak`. These are rendering choices, not modifications to distributions, intervals or estimators. Interval cards and boundary markers retain the exact statistical endpoints even where the shaded finite curve is inset. Improper reference priors remain undrawn.
+
+Beta Overview is exactly [0,1]. Unbounded Overview combines the 0.001 and 0.999 quantiles of both distributions, the truth and a 5% margin, clipped only to mathematical support. Focus uses posterior quantiles, credible endpoints and a margin. Infinite prior quantiles are omitted with an explicit numerical-limit notice; they never invalidate an otherwise valid posterior. Numerical viewing endpoints are not finite support boundaries.
+
+`Panel.support` has nullable `lower` and `upper` bounds (null means unbounded). `plot_curves` / `plot_json` accepts only posterior/prior distribution descriptors, a credible interval and a finite visible range. It returns original and relative curves, normalization metadata, interval shading and range. It does not sample, update a posterior or consume RNG state. Quantile and regular grids, modes and credible endpoints supply detail across the whole visible range. Dynamic drawing results are local presentation state: they never replace the immutable scenario exported to JSON. Main inference and view requests share serialized webR access; each panel drops obsolete view responses.
+
+At the webR 0.6.1 boundary, JavaScript `null` inside `RList` becomes an atomic R `NA`, not R `NULL`. The shared `curveInput` adapter omits a missing prior before constructing the R list, so `r$prior` is R `NULL`. Browser inference and native/webR view-only parity use the same adapter. Preserve this conversion when changing the bridge; improper reference priors must support navigation without attempting to evaluate a nonexistent prior density.
+
+## Inputs and observed-data display
+
+Native prior hyperparameters are required and initially blank. Mean, variance and Beta concentration are derived in R only after complete valid input. Decimal parsing in the interface is explicit and locale independent: dot decimals and scientific notation are accepted, commas and incomplete numbers are rejected, and an empty field is never zero. Changing an input to an invalid value removes stale posterior results while preserving valid observed data.
+
+Continuous histograms keep density heights `count / (n * class_width)` to match the generating density. Their hover data carry the actual class interval and `count / n`; the first interval includes its lower endpoint and subsequent intervals are left-open/right-closed, following R's histogram convention. Discrete charts retain individual integer values without grouping; unobserved gaps are not expanded into huge arrays. Their bar heights and hover values are relative frequencies, and the theoretical markers are PMF values. Integer ticks adapt to the visible range.
+
+Keep the kernel LF-delimited in the working tree and published assets: webR evaluates it as a source string, which rejects embedded CR line endings even when native R sources the same file. Git attributes and the Python artifact check protect this boundary.
