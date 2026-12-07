@@ -127,19 +127,19 @@ function App() {
   return <>
     <header className="site-header"><a className="brand" href={base} onClick={e => { e.preventDefault(); reset(); }}>
       <span className="brand-mark">β</span><span>Bayesian <strong>Prior Lab</strong></span></a>
-      <nav aria-label="Main navigation"><button className={"text-button " + (method ? "active" : "")} onClick={() => setMethod(!method)}>Methodology</button>
-        <a href="https://github.com/ingodube/bayesian-inference" target="_blank" rel="noreferrer">GitHub ↗</a></nav></header>
-    <main><div className="page-heading"><div><p className="eyebrow">An interactive introduction to Bayesian inference</p>
-      <h1>How much does your prior matter?</h1><p className="lead">Build a model. Observe the data. Watch your beliefs update.</p></div>
+      <nav aria-label="Main navigation"><button className={"text-button " + (method ? "active" : "")} onClick={() => setMethod(!method)}>Methodology</button></nav></header>
+    <main><div className="page-heading"><div>
+      <h1>An interactive introduction to Bayesian inference</h1><p className="lead">Build a model. Observe the data. Watch your beliefs update.</p></div>
       </div>
       {method && <Methodology />}
       {assetError && <div className="error" role="alert"><strong>Dashboard files could not be loaded</strong><p>{assetError}</p>
         <button onClick={() => location.reload()}>Reload dashboard</button></div>}
       {!model ? <section className="welcome"><div className="start-rule" />
-        <h2>Your experiment begins here.</h2><p>Choose a distribution, generate a sample, then explore how a prior shapes what you learn.</p>
-        <div className="initial-select">{likelihoodSelect}</div><p className="small-note">No coding required. All calculations run on your device.</p></section>
+        <h2>Your experiment begins here.</h2><p>A probability model describes how observations can arise from a parameter. Once data are observed, the likelihood holds those data fixed and compares the possible parameter values.</p>
+        <p>In Bayesian inference, the likelihood combines with your prior beliefs to form the posterior: your updated uncertainty about the parameter. Choose a model, generate a sample, then explore this update.</p>
+        <div className="initial-select">{likelihoodSelect}</div></section>
       : <div className="workspace"><aside className="controls" aria-label="Experiment settings">
-        <section><p className="step-label">01 / THE DATA MODEL</p>{likelihoodSelect}
+        <section><p className="step-label">THE DATA MODEL</p>{likelihoodSelect}
           <p className="help">{catalog[model].description}</p>
           {catalog[model].fields.map(field => <NumberField key={model + field.key} field={field} value={genDraft[field.key] ?? ""} onChange={value => editGenerator(field.key, value)} />)}
           {model === "normal" ? <label className="field"><span>What is known in the inference?</span>
@@ -151,17 +151,17 @@ function App() {
           {model === "binomial" && <p className="help">Trials m are fixed at the known value above. This lab infers probability p.</p>}
           <p className="help">Generating values create the simulated data. Unknown parameters are inferred from the observations; the true values are shown for comparison.</p>
         </section>
-        <section><p className="step-label">02 / THE SAMPLE</p><label className="field"><span>Sample size n</span>
+        <section><p className="step-label">THE SAMPLE</p><label className="field"><span>Sample size n</span>
           <select aria-label="Sample size n" value={n} onChange={e => setN(Number(e.target.value))}>{sizes.map(value => <option key={value} value={value}>{value}</option>)}</select></label>
-          <details><summary>Reproducibility options</summary><NumberField field={seedField} value={seedDraft} onChange={value => { setSeedDraft(value); setGenerated(false); setResult(null); }} />
-            <small>The same seed and generating model give the same 10,000-observation sequence. Each sample uses its first n observations.</small></details>
+          <NumberField field={seedField} value={seedDraft} onChange={value => { setSeedDraft(value); setGenerated(false); setResult(null); }} />
+          <p className="help">The same seed and generating model give the same 10,000-observation sequence. Each sample uses its first n observations.</p>
           <button className="primary" disabled={!mode || !gen || seed === null || busy} onClick={() => {
             if (generated && seed !== null) setSeedDraft(String((seed + 1) % 2147483647));
             setGenerated(true);
           }}>{generated ? "New sample" : "Generate sample"}<span>→</span></button>
           {sampleReady && <a className="sample-link" href="#observed-data">View observed data ↓</a>}
         </section>
-        <section className={!generated || !mode ? "locked" : ""}><p className="step-label">03 / THE PRIOR</p>
+        <section className={!generated || !mode ? "locked" : ""}><p className="step-label">THE PRIOR</p>
           <label className="field"><span>Compatible prior</span><select aria-label="Compatible prior" value={family} disabled={!generated || !mode} onChange={e => choosePrior(e.target.value)}>
             <option value="">Choose a prior</option>{familyLabel && <option value="conjugate">{familyLabel}</option>}
             {family === "reference" && <option value="reference">Reference prior</option>}

@@ -769,13 +769,12 @@ input[aria-invalid="true"] { border-color: #a03f26; }
 .learning { border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 24px 28px; margin-bottom: 32px; }
 .learning h2 { font-size: 24px; }
 .learning p, .learning li { font-size: 14px; }
-.learning .step-label { color: var(--teal); font-size: 10px; margin-bottom: 10px; }
-.formula-label { font-size: 11px; color: var(--muted); margin-top: 20px; }
+.formula-label { font-size: 14px; margin-top: 20px; }
 .math-formula { overflow-x: auto; overflow-y: hidden; padding: 10px 4px; }
 .math-formula .katex-display { margin: .5em 0; font-size: 1.02em; }
 .support { display: flex; flex-wrap: wrap; gap: 10px 20px; padding: 12px 0; border-bottom: 1px solid var(--line); }
-.support strong { color: var(--teal); }
-.support span { flex: 1 1 240px; color: var(--muted); }
+.support strong { color: var(--teal); font-weight: 400; }
+.support > span { flex: 1 1 240px; color: var(--muted); }
 .applications { font-size: 13px; }
 .applications ul { margin: 8px 0 16px; padding-left: 20px; }
 .learning details { margin-bottom: 0; }

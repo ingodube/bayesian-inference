@@ -75,6 +75,14 @@ Visual inspection used the normal 784-pixel in-app viewport, 1440×1000 and 390�
 
 All six fixed teaching examples (Bernoulli, Binomial, Geometric, Poisson, Exponential and Rayleigh) were checked against `posterior_models` in native R. Native validation passed 828 checks and 400 stress scenarios with zero failures. Native R/webR parity passed 51 main cases (699,864 numeric comparisons) and 400 stress cases (5,388,353 comparisons). Three Python artifact checks, 24 Node tests, TypeScript and the production build passed. Node regressions cover absent interval lines, coincident markers without offsets, highlight ordering/opacity, multiple modes and undefined estimates. The existing approximately 1.64 MB minified bundle warning remains nonfatal.
 
+### Opening copy and shared controls, 2026-12-07
+
+Applied the browser annotations across all visible likelihoods: removed the header repository link, introductory eyebrow, coding/device note, control section numerals and distribution lesson eyebrow. The H1 now reads “An interactive introduction to Bayesian inference”. The opening text explains that the likelihood fixes the observed data and compares parameter values, and combines with the prior to form the posterior. The seed is a permanently visible labeled field alongside sample size. Support expressions render with KaTeX/MathML, and PMF/PDF labels use the same computed font family, 14-pixel size and color as the preceding lesson text. The support layout targets only its direct explanatory span, leaving nested KaTeX spans intact.
+
+The production preview was inspected at desktop size, 778×774 (the annotated layout) and 390×844. All seven likelihood lessons had rendered mathematical support, no KaTeX errors, visible seed controls and unnumbered section headings. The 390-pixel view had equal 375-pixel content/scroll widths. Editing the seed to 4321 generated the matching observed-data metadata; a fractional seed was rejected and disabled generation. Bernoulli sample generation and Beta posterior rendering worked after the control changes, as did reset to the empty opening state. There were no console errors. Temporary viewport overrides were reset; physical-device validation remains pending.
+
+All 24 Node tests, three Python artifact checks, TypeScript and the production build passed. The R kernel, posterior schemas and calculations are unchanged; the publication workflow repeats its native R and R/webR gates.
+
 ## Real-device release gate
 
 The earlier [functional stress audit](audit-2026-11-16.md) records 200 scenarios, deliberate prior conflicts, graphical regressions, numerical-limit handling and native/webR parity. The current suite expands this to 400 scenarios and remains a deployment gate.

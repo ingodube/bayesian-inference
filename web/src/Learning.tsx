@@ -14,7 +14,7 @@ const lessons: Record<Model, Lesson> = {
   bernoulli: {
     variable: "X records one outcome: 1 for success and 0 for failure. Success simply means the event you chose to count.",
     formula: String.raw`P(X=x\mid p)=p^x(1-p)^{1-x}`,
-    support: "x ∈ {0, 1}", parameters: "p is the probability of success, between 0 and 1.",
+    support: String.raw`x\in\{0,1\}`, parameters: "p is the probability of success, between 0 and 1.",
     examples: ["Whether a manufactured item passes inspection.", "Whether a visitor clicks a button or completes a purchase.", "Whether an independent test detects a defect: define detection as success, even when the event is undesirable."],
     assumptions: "Observations are independent and share the same success probability. A Beta prior describes uncertainty about p.",
     prior: [...betaPrior, "Each observation adds one success to α or one failure to β."],
@@ -25,7 +25,7 @@ const lessons: Record<Model, Lesson> = {
   binomial: {
     variable: "X counts successes in a group of m trials. Each observation is one group; n is the number of groups, so the experiment contains n × m trials.",
     formula: String.raw`P(X=x\mid m,p)=\binom{m}{x}p^x(1-p)^{m-x}`,
-    support: "x ∈ {0, 1, …, m}", parameters: "m is a known whole number of trials per observation; p is the unknown success probability.",
+    support: String.raw`x\in\{0,1,\ldots,m\}`, parameters: "m is a known whole number of trials per observation; p is the unknown success probability.",
     examples: ["The number of defective items among m independently produced parts in each batch.", "Purchases among a fixed number m of independent visitors in each group.", "Successful transmissions among m independent attempts, under stable conditions."],
     assumptions: "Trials are independent, with the same success probability. This model infers p with a Beta prior; it does not infer m.",
     prior: [...betaPrior, "Add all successes to α and all failures to β across the n groups. There are n × m individual trials, not just n trials."],
@@ -36,7 +36,7 @@ const lessons: Record<Model, Lesson> = {
   geometric: {
     variable: "X counts failures before the first success. If the first attempt succeeds, X = 0.",
     formula: String.raw`P(X=x\mid p)=(1-p)^x p`,
-    support: "x ∈ {0, 1, 2, …}", parameters: "p is the chance of success on each attempt, with 0 < p ≤ 1.",
+    support: String.raw`x\in\{0,1,2,\ldots\}`, parameters: "p is the chance of success on each attempt, with 0 < p ≤ 1.",
     examples: ["Failed connection attempts before the first successful connection.", "Nondefective items inspected before the first defect, defining a defect as success.", "Unsuccessful independent sales contacts before the first conversion, with a stable conversion probability."],
     assumptions: "Attempts are independent and have constant success probability. Some sources count total attempts; this lab counts failures instead.",
     prior: [...betaPrior, "Each observed waiting count ends with one success. Therefore n observations add n successes to α and the sum of the recorded failures to β. The evidence weight depends on all attempts, not just the number of waiting counts."],
@@ -47,7 +47,7 @@ const lessons: Record<Model, Lesson> = {
   poisson: {
     variable: "X counts events during one unit of exposure, such as one hour or one square meter.",
     formula: String.raw`P(X=x\mid\lambda)=\frac{e^{-\lambda}\lambda^x}{x!}`,
-    support: "x ∈ {0, 1, 2, …}", parameters: "λ > 0 is the expected event count per unit of exposure.",
+    support: String.raw`x\in\{0,1,2,\ldots\}`, parameters: "λ > 0 is the expected event count per unit of exposure.",
     examples: ["Calls arriving at a service desk per hour.", "Surface defects per square meter of material.", "Customers entering a shop during equal time intervals at a stable arrival rate.", "Particles detected during equal exposure intervals, when independent-event assumptions are reasonable."],
     assumptions: "Events occur independently at a constant rate; observations use equal unit exposure. The Poisson mean and variance both equal λ.",
     prior: ["Here the unknown parameter is an event rate λ, not a probability p. A Gamma(shape α, rate β) prior represents uncertainty about that rate. α is equivalent event weight and β is equivalent exposure; the prior mean rate is α / β.", "Each observation covers one unit of exposure. Add the total observed events to α and n exposure units to β. A Beta prior is used for the probability models above, not for this unbounded rate."],
@@ -58,14 +58,14 @@ const lessons: Record<Model, Lesson> = {
   normal: {
     variable: "X is a continuous measurement that varies symmetrically around a central value.",
     formula: String.raw`f(x\mid\mu,\sigma^2)=\frac{1}{\sqrt{2\pi\sigma^2}}\exp\!\left[-\frac{(x-\mu)^2}{2\sigma^2}\right]`,
-    support: "x ∈ ℝ", parameters: "μ is the mean; σ² > 0 is the variance. The standard deviation is σ, not σ².",
+    support: String.raw`x\in\mathbb{R}`, parameters: "μ is the mean; σ² > 0 is the variance. The standard deviation is σ, not σ².",
     examples: ["Measurement errors around a calibrated value.", "Dimensions of parts from a stable manufacturing process."],
     assumptions: "Observations are independent and approximately bell-shaped. Choose which parameter is known, or infer both. The joint model uses dependent Normal–Inverse-Gamma priors and reports marginal intervals.",
   },
   exponential: {
     variable: "X measures the waiting time between events, or until the next event, in a process with a constant event rate.",
     formula: String.raw`f(x\mid\lambda)=\lambda e^{-\lambda x}`,
-    support: "x ≥ 0", parameters: "λ > 0 is the rate: the expected number of events per unit of time. The mean waiting time is 1 / λ. For example, λ = 2 per hour means a mean wait of 0.5 hours.",
+    support: String.raw`x\geq 0`, parameters: "λ > 0 is the rate: the expected number of events per unit of time. The mean waiting time is 1 / λ. For example, λ = 2 per hour means a mean wait of 0.5 hours.",
     examples: ["Time between customer arrivals when the arrival rate stays constant.", "Time until a component fails during a period with constant failure rate.", "Time until the next independent event, such as a detected particle, under a constant-rate model."],
     assumptions: "Waiting times are independent and memoryless: elapsed time does not change the remaining waiting-time distribution. Aging components often need a different model.",
     prior: ["Choose λ ∼ Gamma(shape α, rate β). The prior mean rate is α / β. Think of α as equivalent prior event weight and β as equivalent accumulated time of exposure. These are prior information weights, possibly fractional, rather than necessarily events that were actually recorded.", "Each complete waiting time ends in one event. New data add n events to α and the total waiting time to β. β has time units: with hours on the X axis, β is in equivalent hours, not simply a count of people or components. Total component-hours can also measure exposure."],
@@ -76,14 +76,14 @@ const lessons: Record<Model, Lesson> = {
   gamma: {
     variable: "X is a positive duration or amount. For integer shape k, it can represent the waiting time until the kth event in a constant-rate process.",
     formula: String.raw`f(x\mid k,\lambda)=\frac{\lambda^k}{\Gamma(k)}x^{k-1}e^{-\lambda x}`,
-    support: "x > 0", parameters: "k > 0 is the known shape; λ > 0 is the unknown rate. The mean is k / λ.",
+    support: String.raw`x>0`, parameters: "k > 0 is the known shape; λ > 0 is the unknown rate. The mean is k / λ.",
     examples: ["Time to complete several independent exponential stages.", "Positive, right-skewed amounts such as rainfall on wet days."],
     assumptions: "Observations are independent with common shape and rate. This lab fixes k and infers λ; unknown-shape inference requires a different method. Rate is the reciprocal of scale.",
   },
   rayleigh: {
     variable: "X is the length of a two-dimensional vector: X = √(Z₁² + Z₂²). Its coordinates Z₁ and Z₂ are independent Gaussian variables, each with mean zero and the same variance σ².",
     formula: String.raw`f(x\mid\sigma)=\frac{x}{\sigma^2}\exp\!\left[-\frac{x^2}{2\sigma^2}\right]`,
-    support: "x ≥ 0", parameters: "σ > 0 is the scale in the same units as X. σ² is the squared scale and the variance of each coordinate, measured in squared units. Changing σ stretches or compresses distances; the distribution of X / σ keeps the same shape. Here the location is fixed at zero.",
+    support: String.raw`x\geq 0`, parameters: "σ > 0 is the scale in the same units as X. σ² is the squared scale and the variance of each coordinate, measured in squared units. Changing σ stretches or compresses distances; the distribution of X / σ keeps the same shape. Here the location is fixed at zero.",
     examples: ["Telecommunications: signal envelopes in rich multipath propagation without a dominant line-of-sight component.", "Radar: envelopes of diffuse echoes or noise under Gaussian-component assumptions.", "Sonar: reverberation envelopes when many small scatterers support the Rayleigh approximation.", "Meteorology: a simple wind-speed approximation when horizontal wind components are centered, independent and have equal variance.", "Physics: displacement lengths over a fixed time in isotropic, two-dimensional Brownian diffusion.", "Medical imaging: noise-only regions of magnitude MRI with independent, equal-variance Gaussian quadrature noise. With a nonzero signal, the corresponding model is Rician."],
     assumptions: "Magnitudes are independent. You can display σ² or σ; changing this display transforms the density and summaries correctly without changing observations.",
     prior: ["The conjugate prior is on the squared scale: σ² ∼ Inverse-Gamma(α, β). It describes uncertainty about the common coordinate variance and therefore the typical size of a measured vector. It does not say that the distances themselves are Inverse-Gamma.", "Each distance x contributes one measurement and half its squared length, x² / 2. The update adds n to α and half the sum of squared lengths to β. As an equivalent-evidence analogy, α is prior measurement weight and 2β is the corresponding sum of squared lengths. β itself is half that sum, in squared measurement units."],
@@ -99,12 +99,11 @@ export function Learning({ model }: { model: Model }) {
   const lesson = lessons[model];
   const discrete = ["bernoulli", "binomial", "geometric", "poisson"].includes(model);
   return <section className="learning" aria-label="About this distribution">
-    <p className="step-label">UNDERSTAND YOUR MODEL</p>
     <h2>What does {catalog[model].label} describe?</h2>
     <p>{lesson.variable}</p>
     <div className="formula-label">{discrete ? "Probability mass function" : "Probability density function"}</div>
     <MathFormula formula={lesson.formula} />
-    <p className="support"><strong>{lesson.support}</strong><span>{lesson.parameters}</span></p>
+    <p className="support"><strong dangerouslySetInnerHTML={{ __html: katex.renderToString(lesson.support, { output: "htmlAndMathml", throwOnError: false, trust: false }) }} /><span>{lesson.parameters}</span></p>
     <div className="applications"><strong>Where you might use it</strong><ul>{lesson.examples.map(example => <li key={example}>{example}</li>)}</ul></div>
     {lesson.prior && <div className="prior-lesson"><h3>How to interpret your prior</h3>{lesson.prior.map(text => <p key={text}>{text}</p>)}
       {lesson.update && <MathFormula formula={lesson.update} />}
