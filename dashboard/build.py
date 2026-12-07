@@ -40,7 +40,7 @@ def figure(kind):
         f.update_xaxes(automargin=True, title_standoff=18)
         f.update_yaxes(title="Density", range=[0, 1.05], fixedrange=True)
         f.add_scatter(name="Credible interval", x=[], y=[], mode="lines", fill="tozeroy",
-                      line=dict(width=0), fillcolor="rgba(21,121,119,0.16)", hoverinfo="skip")
+                      line=dict(width=0), fillcolor="rgba(96,165,250,0.22)", hoverinfo="skip")
         for name, color, width in [("Prior", "#aa7138", 2.5), ("Posterior", "#087f80", 3)]:
             f.add_scatter(name=name, x=[], y=[], mode="lines", line=dict(color=color, width=width, dash="solid"),
                           hovertemplate="Parameter: %{x:.7g}<br>Density: %{y:.4f}<extra>" + name + "</extra>")
@@ -51,11 +51,9 @@ def build():
     PUBLIC.mkdir(parents=True, exist_ok=True)
     figures = {k: figure(k) for k in ["observed", "observed_discrete", "posterior"]}
     figures["markers"] = {}
-    for key, color, dash in [("truth", "#798489", "dot"), ("mean", "#195876", "dash"),
-                             ("median", "#705891", "dot"), ("mode", "#a05f46", "dashdot")]:
-        figures["markers"][key] = go.Scatter(x=[], y=[], mode="lines", line=dict(color=color, width=1.5, dash=dash), hoverinfo="name").to_plotly_json()
-    figures["interval_boundary"] = go.Scatter(x=[],y=[],mode="lines",showlegend=False,
-        line=dict(color="#087f80",width=1,dash="dot"),hoverinfo="name").to_plotly_json()
+    for key, color, dash in [("truth", "#334155", "12px,5px"), ("mean", "#2563EB", "6px,4px"),
+                             ("median", "#7C3AED", "1px,5px"), ("mode", "#BE185D", "8px,3px,1px,3px")]:
+        figures["markers"][key] = go.Scatter(x=[], y=[], mode="lines", line=dict(color=color, width=2.5, dash=dash), hoverinfo="name").to_plotly_json()
     (PUBLIC / "figures.json").write_text(json.dumps(figures, separators=(",", ":")), encoding="utf-8")
     bindings = {
         "observed": {"data.0.x": "x", "data.0.y": "y", "data.0.width": "width", "data.0.customdata": "hover"},

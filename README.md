@@ -8,13 +8,13 @@ The interface starts empty. Choose a likelihood, specify generating parameters, 
 
 ## Models
 
-Bernoulli, Binomial and Geometric with Beta priors; Poisson, Exponential and known-shape Gamma with Gamma priors; Rayleigh squared scale with an Inverse-Gamma prior; and three Normal models: unknown mean, unknown variance, or both unknown with a joint Normal–Inverse-Gamma prior. An advanced reference-prior mode checks posterior propriety explicitly.
+Bernoulli, Binomial and Geometric with Beta priors; Poisson and Exponential with Gamma priors; Rayleigh squared scale with an Inverse-Gamma prior; and three Normal models: unknown mean, unknown variance, or both unknown with a joint Normal–Inverse-Gamma prior. An advanced reference-prior mode checks posterior propriety explicitly. The known-shape Gamma likelihood remains in the internal schema-2 engine for compatibility but is not offered in the selector.
 
 - Sample sizes: 10, 20, 30, 100, 200, 500, 1,000, 2,500, 5,000 and 10,000, using prefixes of the same seeded sequence.
 - Observed-data histogram with sample mean and unbiased sample variance. Discrete tooltips show absolute and relative frequencies; the chart contains only the observed sample.
 - One active prior; changing its hyperparameters never changes the observations.
 - Relative-height prior/posterior comparisons with Overview and Focus on posterior, support-constrained navigation, and curves reevaluated in R across the visible range.
-- Point-estimate cards, true generating values, credible limits and interval widths; explicit handling of infinite boundary peaks and undefined moments.
+- Colored point-estimate cards that highlight the corresponding distinct marker line; true generating values, credible limits and interval widths. Credible intervals use light-blue shading without endpoint lines; infinite boundary peaks and undefined moments have explicit handling.
 - Native prior hyperparameters start empty. All numerical inputs use a decimal point.
 - Model explanations, mathematical formulas, support and applications appear before the observed data. Continuous histogram tooltips show class intervals and relative frequencies; discrete axes use integer ticks.
 - Rayleigh output on either squared scale or scale, with the correct transformed density and summaries.

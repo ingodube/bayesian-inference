@@ -11,6 +11,7 @@
   --teal: #087f80;
   --muted: #687975;
   --line: #dce3de;
+  --ink: #26383d;
 }
 * {
   box-sizing: border-box;
@@ -779,10 +780,14 @@ input[aria-invalid="true"] { border-color: #a03f26; }
 .applications ul { margin: 8px 0 16px; padding-left: 20px; }
 .learning details { margin-bottom: 0; }
 .estimate-cards { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; margin: 18px 0 12px; }
-.estimate-card { border: 1px solid var(--line); border-top: 3px solid #798489; background: #fff; padding: 15px 14px; border-radius: 6px; min-width: 0; }
-.estimate-1 { border-top-color: #195876; }
-.estimate-2 { border-top-color: #705891; }
-.estimate-3 { border-top-color: #a05f46; }
+.estimate-card { border: 1px solid var(--line); border-top: 5px solid var(--estimate-color); background: color-mix(in srgb,var(--estimate-color) 6%,white); padding: 15px 14px; border-radius: 6px; min-width: 0; text-align: left; color: var(--ink); white-space: normal; }
+.estimate-card svg, .estimate-card strong { color: var(--estimate-color); }
+.estimate-card svg { display: block; margin-bottom: 9px; }
+.estimate-card:hover:not(:disabled), .estimate-card[aria-pressed="true"] { border-color: var(--estimate-color); background: color-mix(in srgb,var(--estimate-color) 12%,white); }
+.estimate-card[aria-pressed="true"] { box-shadow: 0 0 0 1px var(--estimate-color); }
+.estimate-card:focus-visible { outline: 3px solid var(--estimate-color); outline-offset: 3px; }
+.estimate-card:disabled { opacity: 1; cursor: default; }
+.estimate-hint { margin-bottom: 8px; }
 .estimate-card span, .interval-card span { display: block; font-size: 11px; color: var(--muted); margin-bottom: 6px; }
 .estimate-card strong { display: block; font-size: 23px; font-weight: 500; line-height: 1.3; margin-bottom: 7px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .estimate-card small { display: block; font-size: 11px; }
@@ -802,6 +807,20 @@ input[aria-invalid="true"] { border-color: #a03f26; }
 .author-copy .step-label { color: #087f80; margin-bottom: 7px; }
 .author-copy h2 { font-family: Georgia, serif; margin-bottom: 9px; }
 .author-copy > p:not(.step-label) { font-size: 13px; color: var(--muted); max-width: 430px; }
+.author-credentials { max-width: 510px; margin: 12px 0 18px; font-size: 13px; line-height: 1.65; }
+.author-credentials p { margin: 0 0 5px; }
+.author-credentials strong { font-weight: 600; }
+.author-copy blockquote { margin: 0 0 12px; padding-left: 14px; border-left: 2px solid #aac8bf; max-width: 490px; font-family: Georgia,serif; font-size: 16px; line-height: 1.6; color: #435951; font-style: italic; }
+.reset-row { display: flex; justify-content: flex-end; border-top: 1px solid var(--line); margin-top: 35px; padding-top: 22px; }
+.reset-row .reset { display: inline-flex; align-items: center; gap: 9px; padding: 12px 20px; min-height: 46px; border: 1px solid #087f80; border-radius: 6px; background: #e5f1ed; color: #075e60; font-weight: 600; }
+.reset-row .reset:hover { background: #d4e8e1; }
+.reset-row .reset span { font-size: 22px; line-height: 1; }
+.prior-lesson { border-top: 1px solid var(--line); padding-top: 18px; margin-top: 18px; }
+.prior-lesson h3 { font-size: 17px; margin: 0 0 10px; }
+.prior-lesson p, .learning details p { font-size: 13px; }
+.lesson-sources { font-size: 12px; padding-left: 18px; }
+.lesson-sources li { margin: 7px 0; }
+.lesson-sources a { color: #086e70; text-decoration: underline; text-underline-offset: 3px; }
 .author-links { display: flex; flex-wrap: wrap; gap: 10px 20px; }
 .author-links a { font-size: 12px; color: #086e70; text-decoration: underline; text-underline-offset: 4px; min-height: 44px; display: flex; align-items: center; }
 .author-symbol { position: absolute; right: 25px; font-size: 150px; color: #dce7dc; font-family: Georgia,serif; line-height: 1; }

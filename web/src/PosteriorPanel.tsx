@@ -5,6 +5,7 @@ import { array, posteriorFigure } from "./figures.mjs";
 import { formatNumber as fmt, formatInterval } from "./format.mjs";
 import type { Panel, Summary, CurveResult } from "./types";
 import type { View } from "./touch-navigation";
+import type { CSSProperties } from "react";
 
 function modeText(s: Summary) {
   if (s.mode.status === "all_values") return "All values in [0, 1]";
@@ -28,6 +29,7 @@ export function PosteriorPanel({ panel, defs, bindings, viewKey }: { panel: Pane
   const [drawing, setDrawing] = useState<{ key: string; data: CurveResult } | null>(null);
   const [plotError, setPlotError] = useState("");
   const [updating, setUpdating] = useState(false);
+  const [selected, setSelected] = useState<string | null>(null);
   const [visible, setVisible] = useState(panel.expanded);
   const evaluator = useMemo(() => createCurveEvaluator(), []);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -60,21 +62,26 @@ export function PosteriorPanel({ panel, defs, bindings, viewKey }: { panel: Pane
     setViewRevision(value => value + 1);
   }
   const curves = drawing?.key === key ? drawing.data : panel;
-  const figure = useMemo(() => posteriorFigure(defs, bindings, panel, expanded, curves), [defs, bindings, panel, expanded, curves]);
+  const figure = useMemo(() => posteriorFigure(defs, bindings, panel, expanded, curves, selected), [defs, bindings, panel, expanded, curves, selected]);
   const ci = panel.summary.interval;
   const [lower, upper] = formatInterval(ci.lower, ci.upper);
   const cards = [
-    { label: "True generating value", value: fmt(panel.truth), help: "Used to simulate the observations." },
-    { label: "Posterior mean", value: fmt(panel.summary.mean.value), help: panel.summary.mean.reason || "The posterior average." },
-    { label: "Posterior median", value: fmt(panel.summary.median.value), help: "Half the posterior probability lies on each side." },
-    { label: "Posterior mode", value: modeText(panel.summary), help: "Where posterior density is greatest." },
+    { kind: "truth", available: Number.isFinite(panel.truth), label: "True generating value", value: fmt(panel.truth), help: "Used to simulate the observations." },
+    { kind: "mean", available: panel.summary.mean.value !== null && Number.isFinite(panel.summary.mean.value), label: "Posterior mean", value: fmt(panel.summary.mean.value), help: panel.summary.mean.reason || "The posterior average." },
+    { kind: "median", available: panel.summary.median.value !== null && Number.isFinite(panel.summary.median.value), label: "Posterior median", value: fmt(panel.summary.median.value), help: "Half the posterior probability lies on each side." },
+    { kind: "mode", available: array(panel.summary.mode.values).some(Number.isFinite), label: "Posterior mode", value: modeText(panel.summary), help: "Where posterior density is greatest." },
   ];
   const notes = [...new Set([curves.curve.note, curves.prior_curve?.note].filter(Boolean))];
   return <article className="posterior-panel">
     <div className="plot-heading"><h3>{panel.target}</h3></div>
-    <div className="estimate-cards">{cards.map((card, i) => <div className={`estimate-card estimate-${i}`} key={card.label}>
+    <p className="small-note estimate-hint">Select a card to highlight its line. Select it again to show all lines equally.</p>
+    <div className="estimate-cards">{cards.map(card => <button type="button" className="estimate-card" key={card.kind}
+      style={{ "--estimate-color": defs.markers[card.kind].line.color } as CSSProperties}
+      disabled={!card.available} aria-pressed={selected === card.kind}
+      onClick={() => setSelected(value => value === card.kind ? null : card.kind)}>
+      <svg width="42" height="10" aria-hidden="true"><line x1="0" x2="42" y1="5" y2="5" stroke="currentColor" strokeWidth="2.5" strokeDasharray={defs.markers[card.kind].line.dash} /></svg>
       <span>{card.label}</span><strong>{card.value}</strong><small>{card.help}</small>
-    </div>)}</div>
+    </button>)}</div>
     <div className="interval-card">
       <div><span>{Math.round(ci.level * 100)}% credible interval</span><small>Equal-tailed · posterior probability</small></div>
       <div><span>Lower limit</span><strong>{lower}</strong></div>

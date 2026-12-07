@@ -31,7 +31,9 @@ function Author() {
   return <section className="author-card" aria-label="About the author">
     <img src={base + "images/ingo-dube-souza.png"} width="144" height="144" loading="lazy" alt="Portrait of Ingo Dube Souza" />
     <div className="author-copy"><p className="step-label">CREATED BY</p><h2>Ingo Dube Souza</h2>
-      <p>A small laboratory for a big idea: learning how evidence updates beliefs.</p>
+      <div className="author-credentials"><p>M.Sc. candidate in Statistics and Data Science<br className="credential-break" /> at the <strong>Federal University of Bahia</strong></p>
+        <p>Data Scientist at <strong>SENAI CIMATEC</strong></p></div>
+      <blockquote>A strong prior is like a stubborn friend: it takes a lot of data to change its mind.</blockquote>
       <div className="author-links"><a href="https://github.com/ingodube" target="_blank" rel="noreferrer">Explore my GitHub ↗</a>
         <a href="https://www.linkedin.com/in/ingo-dube-ab5b68234/" target="_blank" rel="noreferrer">Connect on LinkedIn ↗</a></div>
     </div><span className="author-symbol" aria-hidden="true">∝</span>
@@ -108,7 +110,7 @@ function App() {
     <select aria-label="Choose a likelihood" value={model} onChange={e => choose(e.target.value as Model | "")}>
       <option value="">Choose a likelihood</option>
       <optgroup label="Discrete">{(["bernoulli", "binomial", "geometric", "poisson"] as Model[]).map(k => <option key={k} value={k}>{catalog[k].label}</option>)}</optgroup>
-      <optgroup label="Continuous">{(["normal", "exponential", "gamma", "rayleigh"] as Model[]).map(k => <option key={k} value={k}>{catalog[k].label}</option>)}</optgroup>
+      <optgroup label="Continuous">{(["normal", "exponential", "rayleigh"] as Model[]).map(k => <option key={k} value={k}>{catalog[k].label}</option>)}</optgroup>
     </select></label>;
   const observedFigure = useMemo(() => {
     if (!result || !presentation) return null;
@@ -129,7 +131,7 @@ function App() {
         <a href="https://github.com/ingodube/bayesian-inference" target="_blank" rel="noreferrer">GitHub ↗</a></nav></header>
     <main><div className="page-heading"><div><p className="eyebrow">An interactive introduction to Bayesian inference</p>
       <h1>How much does your prior matter?</h1><p className="lead">Build a model. Observe the data. Watch your beliefs update.</p></div>
-      {model && <button className="text-button reset" onClick={reset}>Reset experiment ↺</button>}</div>
+      </div>
       {method && <Methodology />}
       {assetError && <div className="error" role="alert"><strong>Dashboard files could not be loaded</strong><p>{assetError}</p>
         <button onClick={() => location.reload()}>Reload dashboard</button></div>}
@@ -204,6 +206,7 @@ function App() {
               <button disabled={!ready} onClick={() => download("bayesian-experiment.json", JSON.stringify({ manifest: presentation[2], ...result }, null, 2), "application/json")}>Download results JSON ↓</button></div>
           </>}
         </div></div>}
+      {model && <div className="reset-row"><button className="reset" onClick={() => { reset(); window.scrollTo({ top: 0, behavior: "instant" }); requestAnimationFrame(() => document.querySelector<HTMLSelectElement>('select[aria-label="Choose a likelihood"]')?.focus()); }}><span aria-hidden="true">↺</span> Reset experiment</button></div>}
       <Author />
       <footer><span>Bayesian Prior Lab</span><span>Statistics in R · Graphics authored in Python · Runs in your browser</span></footer>
     </main>

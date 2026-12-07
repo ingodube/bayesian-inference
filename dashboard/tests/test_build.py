@@ -26,6 +26,9 @@ def test_plotly_contract_contains_visuals_and_explicit_bindings():
     assert figures['posterior']['layout']['legend']['yanchor'] == 'bottom'
     assert bindings['posterior']['data.2.y'] == 'curve.relative_y'
     assert set(figures['markers']) == {'truth', 'mean', 'median', 'mode'}
+    assert 'interval_boundary' not in figures
+    assert len({v['line']['color'] for v in figures['markers'].values()}) == 4
+    assert len({v['line']['dash'] for v in figures['markers'].values()}) == 4
 
 
 def test_relative_height_and_observed_hover_contract():

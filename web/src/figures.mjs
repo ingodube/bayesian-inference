@@ -13,7 +13,8 @@ export function bindFigure(template, bindings, source) {
   }
   return f;
 }
-export function posteriorFigure(definitions, bindings, panel, expanded, curves = panel) {
+/** @param {string | null} selected */
+export function posteriorFigure(definitions, bindings, panel, expanded, curves = panel, selected = null) {
   const f = bindFigure(definitions.posterior, bindings.posterior, curves);
   f.layout.xaxis.title = { ...f.layout.xaxis.title, text: panel.target };
   f.layout.xaxis.range = curves === panel ? (expanded ? panel.expanded : panel.focus) : curves.range;
@@ -29,27 +30,18 @@ export function posteriorFigure(definitions, bindings, panel, expanded, curves =
     ["median", panel.summary.median.value, "Median"],
     ...mode.map((v) => ["mode", v, "Mode"]),
   ];
-  const groups = [];
-  for (const [kind, value, label] of marks) {
+  // Keep coincident estimates at their exact values; draw the selected kind last.
+  const ordered = [...marks.filter(([kind]) => kind !== selected), ...marks.filter(([kind]) => kind === selected)];
+  for (const [kind, value, label] of ordered) {
     if (typeof value !== "number" || !Number.isFinite(value)) continue;
-    const group = groups.find(
-      (g) => (g.kind === "truth") === (kind === "truth") &&
-        Math.abs(g.value - value) <= 1e-9 * Math.max(1, Math.abs(value)),
-    );
-    if (group) group.labels.push(label);
-    else groups.push({ kind, value, labels: [label] });
-  }
-  for (const g of groups) {
-    const trace = structuredClone(definitions.markers[g.kind]);
-    trace.x = [g.value, g.value];
+    const trace = structuredClone(definitions.markers[kind]);
+    trace.x = [value, value];
     trace.y = [0, 1];
-    trace.name = `${g.labels.join(" / ")}: ${Number(g.value.toPrecision(5))}`;
-    f.data.push(trace);
-  }
-  if (definitions.interval_boundary) for (const [name, value] of [["Lower credible limit", panel.summary.interval.lower], ["Upper credible limit", panel.summary.interval.upper]]) {
-    if (!Number.isFinite(value)) continue;
-    const trace = structuredClone(definitions.interval_boundary);
-    trace.x = [value, value]; trace.y = [0, 1]; trace.name = `${name}: ${value.toPrecision(9)}`;
+    trace.name = `${label}: ${Number(value.toPrecision(5))}`;
+    trace.legendgroup = kind;
+    trace.legendrank = ["truth", "mean", "median", "mode"].indexOf(kind) + 10;
+    trace.opacity = selected && selected !== kind ? 0.2 : 1;
+    if (selected === kind) trace.line.width = 3.5;
     f.data.push(trace);
   }
   return f;
